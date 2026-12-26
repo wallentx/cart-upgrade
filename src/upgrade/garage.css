@@ -522,3 +522,15 @@ body.in-garage:before {
     font-size: 11px;
   }
 }
+#part-purpose {
+  margin: 0 0 7px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.45;
+}
+@media (max-width: 790px), (max-height: 740px) {
+  #part-purpose {
+    font-size: 13px;
+  }
+}

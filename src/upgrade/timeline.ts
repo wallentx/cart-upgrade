@@ -1,3 +1,4 @@
+import { comparisons, type Overview } from './overview.ts'
 import { cues } from './cues.ts'
 import {
   baseline,
@@ -10,7 +11,16 @@ import {
 
 const last = cues[cues.length - 1]
 export const filmDuration = last.start + last.seconds
-export const filmChapters = chapters.map(([source, label]) => {
+const chapterKeys = [
+  chapters[0],
+  [1, 'Your build'],
+  [2, 'Why motors?'],
+  [3, 'Why 24V?'],
+  [4, 'Why a controller?'],
+  [5, '12V systems'],
+  ...chapters.slice(1),
+] as const
+export const filmChapters = chapterKeys.map(([source, label]) => {
   const cue = cues.find((c) => c.source === source)
   if (!cue) throw new Error('Missing narration for ' + label)
   return [cue.start, label] as const
@@ -26,9 +36,23 @@ export function frame(seconds: number, pack: Pack) {
   const copy = cue.variants[pack === '13882' ? cue.variants.length - 1 : 0]
   const elapsed = t - cue.start
   const source = cue.source
-  const end = next?.source ?? sourceDuration
-  const animation = source + ((end - source) * elapsed) / cue.seconds
-  return { index, copy, animation, elapsed, cue, chapter: filmChapters.findLastIndex(([at]) => at <= t) }
+  // Cues 1–5 compare parts on the assembled truck. Hold the workshop
+  // animation at its first frame until the seat-removal narration starts.
+  const overview: Overview | undefined =
+    source >= 1 && source <= comparisons.length
+      ? { kind: comparisons[source - 1], progress: elapsed / cue.seconds }
+      : undefined
+  const end = source === 0 ? 6 : (next?.source ?? sourceDuration)
+  const animation = overview ? 6 : source + ((end - source) * elapsed) / cue.seconds
+  return {
+    index,
+    copy,
+    animation,
+    overview,
+    elapsed,
+    cue,
+    chapter: filmChapters.findLastIndex(([at]) => at <= t),
+  }
 }
 
 // Longer opening narration extends the cruise, without slowing the truck.

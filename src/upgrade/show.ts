@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { layout, type Overview } from './overview.ts'
 import { createRideOnModel } from '../model.ts'
 import { Part, at, finish, pi, sides, type V } from '../geometry.ts'
 import { createHardware } from './hardware.ts'
@@ -85,6 +86,19 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     depthWrite: false,
   })
   const marked = finish('Stock removal', 0xf3a63b, 0.39)
+  const stockTint = new T.MeshStandardMaterial({
+    name: 'Stock highlight',
+    color: 0xff8517,
+    emissive: 0x782600,
+    roughness: 0.35,
+  })
+  const cutaway = new T.MeshStandardMaterial({
+    color: 0x66829b,
+    transparent: true,
+    opacity: 0.115,
+    depthWrite: false,
+  })
+  const studio = new T.Color(0xdde4ef)
   const plug = get('Battery connector'),
     seat = get('Driver seat'),
     battery = get('12V battery'),
@@ -212,6 +226,7 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     width: number,
     height: number,
     motion = drive(t, calc),
+    overview?: Overview,
   ) {
     const a = (start: number, end: number) => smooth(t, start, end)
     const driving = t < 6 || t >= 66
@@ -225,7 +240,7 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     const replace = a(49, 52.8)
     track.visible = shadows.visible = driving
     key.intensity = driving ? 1.78 : 2.25
-    scene.background = driving ? roadSky : null
+    scene.background = driving ? roadSky : studio
     track.position.z = -(motion.metres % 4)
     truck.root.visible = !showcase
     const wheelOffset = a(18.5, 20.3) - a(61, 63.1)
@@ -293,10 +308,22 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
       }
       if (t > 60 && t < 64.8 && p.userData.system === 'Shell') solid = t >= 63.1
       if (p.name === 'Charge port and speed switch') solid = !driveBay
+      if (overview) {
+        solid = overview.kind === 'build'
+        hot =
+          overview.kind === 'motors'
+            ? oldDrive.includes(p)
+            : overview.kind === 'battery'
+              ? p === battery
+              : overview.kind === 'controller'
+                ? p === controller
+                : overview.kind === 'support' &&
+                  ['Steering actuator', 'Media player', 'Right headlight', 'Left headlight'].includes(p.name)
+      }
       for (const mesh of p.children as T.Mesh[]) {
         const m = base.get(mesh)!
         mesh.visible = !(p.name === 'Chassis' && m.name === 'Axle steel' && t >= 18 && t < 63)
-        mesh.material = hot ? marked : solid ? m : ghost
+        mesh.material = hot ? (overview ? stockTint : marked) : solid ? m : overview ? cutaway : ghost
       }
     }
     axle.visible = t >= 18 && t < 63
@@ -371,7 +398,30 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
       direction: V = [0.79, 0.42, 1],
       span = 1.43,
       tall = 0.98
-    if (driving) {
+    if (overview) {
+      const pan = (overview.progress - 0.5) * 0.54
+      if (overview.kind === 'build') {
+        target = [0, 0.3, 0]
+        direction = [0.92 + pan, 0.52, 1]
+        span = 1.49
+        tall = 1.12
+      } else if (overview.kind === 'motors') {
+        target = [0, 0.19, -0.28]
+        direction = [0.38 + pan, -0.8, -1]
+        span = 1.2
+        tall = 1.046
+      } else if (overview.kind === 'support') {
+        target = [0, 0.294, 0.19]
+        direction = [1, 0.5, 0.74 + pan]
+        span = 1.45
+        tall = 1.05
+      } else {
+        target = [overview.kind === 'battery' ? 0 : 0.083, 0.22, -0.191]
+        direction = [0.34 + pan, 1, 0.26]
+        span = 1.09
+        tall = 0.982
+      }
+    } else if (driving) {
       const yaw = t < 6 ? 0.74 + 0.64 * a(0, 6) : 1.41 - 0.69 * a(66, 78)
       direction = [Math.sin(yaw), 0.42 + 0.09 * Math.sin(yaw * 3), Math.cos(yaw)]
       span = 1.56
@@ -424,10 +474,20 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     const top = height <= 525 ? 96 : width < 590 ? 185 : 167
     const bottom = driving ? (height <= 525 ? 114 : 188) : height <= 525 ? 84 : 122
     const room = Math.max(0.33, 1 - (top + bottom) / height)
-    const vertical = Math.max(span / (0.944 * aspect), tall / room)
+    const box = overview ? layout(width, height).vehicle : null
+    const vertical = box
+      ? Math.max((span * height) / box.width, (tall * height) / box.height)
+      : Math.max(span / (0.944 * aspect), tall / room)
     const distance = vertical / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
     camera.aspect = aspect
-    camera.setViewOffset(width, height, 0, (bottom - top) / 2, width, height)
+    camera.setViewOffset(
+      width,
+      height,
+      box ? width / 2 - box.x : 0,
+      box ? height / 2 - box.y : (bottom - top) / 2,
+      width,
+      height,
+    )
     camera.position.copy(at(direction).normalize().multiplyScalar(distance)).add(at(target))
     focus.set(...target)
     camera.lookAt(focus)

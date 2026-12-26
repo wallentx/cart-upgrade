@@ -5,6 +5,7 @@ export const products = [
     category: '01   /   Rear drive',
     title: 'RS775 × FY750',
     short: 'Twin motors',
+    purpose: 'One motor drives each rear wheel. The gearbox trades speed for torque at the wheel.',
     specs: ['24V', '280 W each', '18 mm bore'],
     price: 8561, // Quoted for both drives together.
     note: 'The quoted price covers both drives. Enter a custom quote to compare two singles. Confirm axle and coupler fit before ordering.',
@@ -15,6 +16,7 @@ export const products = [
     category: '02   /   Control',
     title: 'HY2005RX',
     short: 'Receiver',
+    purpose: 'The controller regulates power to both motors in response to the pedal and the parent remote.',
     specs: ['24V', '40 A max', 'Remote unverified'],
     price: 7873,
     note: 'Receiver price only. The handset is illustrative. Verify pairing, current limits and steering voltage. The RM version differs.',
@@ -25,6 +27,7 @@ export const products = [
     category: '03   /   Battery A',
     title: 'Lithium pack',
     short: '12 Ah lithium',
+    purpose: 'One pack supplies the 24V motors and stores 288 Wh, compared with 54 Wh in the stock truck.',
     specs: ['24V', '288 Wh', '30 A BMS'],
     price: 20997,
     note: 'Includes a charger in the seller photo. The case exceeds the modeled seat gap by 23 mm. Check surge limits and clearance.',
@@ -35,6 +38,7 @@ export const products = [
     category: '04   /   Battery B',
     title: 'Twin 12V kit',
     short: 'Twin 12V kit',
+    purpose: 'Two 12V blocks in series supply the same 24V the motors need, in a shorter package.',
     specs: ['24V', 'Charger', 'Ah unknown'],
     price: 31999,
     note: 'Two batteries and a charger. The pack exceeds the modeled seat gap by 4 mm. Verify capacity, chemistry and connectors.',
@@ -42,16 +46,18 @@ export const products = [
   },
 ] as const
 
+export type BuildOrder = { kits: number; quote: number | null }
+export function selection(pack: Pack, order: BuildOrder) {
+  const [drive, control, lithium, twin] = products
+  const battery = pack === lithium.id ? lithium : twin
+  return [
+    { name: drive.title, price: order.quote === null ? drive.price : order.kits * order.quote },
+    { name: battery.short, price: battery.price },
+    { name: control.title + ' receiver', price: control.price },
+  ]
+}
 export function buildPrice(pack: Pack, kits = 1, quote: number | null = null) {
-  let total = 0
-  for (const item of products) {
-    if (item.id === '13882' || item.id === '80042') {
-      if (pack !== item.id) continue
-    }
-    const amount = item.id === '80088' ? (quote ?? item.price) : item.price
-    total += amount * (item.id === '80088' && quote !== null ? kits : 1)
-  }
-  return total
+  return selection(pack, { kits, quote }).reduce((total, item) => total + item.price, 0)
 }
 export const dollars = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)

@@ -540,7 +540,7 @@ async function init() {
           ? '24V conversion · Cart Upgrade'
           : initialTitle
     resize(false)
-    if (view === 'film') player.start(chosen)
+    if (view === 'film') player.start(chosen, garage.order)
     else if (view === 'garage') {
       garage.open(chosen)
       el('watch').focus({ preventScroll: true })

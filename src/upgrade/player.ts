@@ -1,3 +1,6 @@
+import { buildCard } from './overview.ts'
+import type { BuildOrder } from './catalog.ts'
+import { createCompositor } from './compositor.ts'
 import { filmDuration as duration, filmChapters as chapters, frame, filmDrive } from './timeline.ts'
 import * as T from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -10,6 +13,10 @@ const button = (id: string) => byId(id) as HTMLButtonElement
 const select = (id: string) => byId(id) as HTMLSelectElement
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 const refs = [
+  [
+    'Red SKY5510 · Model reference',
+    'https://www.bestbuy.com/product/best-choice-products-12v-kids-ride-on-truck-car-w-parent-remote-control-spring-suspension-led-lights-red/J36CWZ3HXS',
+  ],
   [
     'BCP · Stock truck',
     'https://bestchoiceproducts.com/products/12v-kids-ride-on-truck-car-w-parent-remote-control-spring-suspension',
@@ -112,30 +119,15 @@ export function createPlayer(
       pause(true)
     }
   }
-  // Capture only the outgoing frame. This avoids a second live WebGL scene
-  // during the dissolve and works with preserveDrawingBuffer disabled.
-  const fade = document.createElement('canvas')
-  fade.id = 'dissolve'
-  fade.hidden = true
-  fade.setAttribute('aria-hidden', 'true')
-  renderer.domElement.after(fade)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const displayCard = buildCard(byId('comparison'))
+  let order: BuildOrder = { kits: 1, quote: null }
+  let compositor: ReturnType<typeof createCompositor> | undefined
   let previousCue = -1
-  let fading = false
   function clearFade() {
-    fade.hidden = true
-    fading = false
+    compositor?.reset()
     byId('shot').style.opacity = ''
-  }
-  function capture() {
-    fade.width = renderer.domElement.width
-    fade.height = renderer.domElement.height
-    const context = fade.getContext('2d')
-    if (!context || !show) return
-    renderer.render(show.scene, show.camera)
-    context.drawImage(renderer.domElement, 0, 0)
-    fading = true
-    fade.hidden = false
+    byId('comparison').style.opacity = ''
   }
   const inputs = { ...defaults }
   let active = false,
@@ -343,17 +335,11 @@ export function createPlayer(
     if (!dirty) return
     const shot = frame(t, selected)
     const index = shot.chapter
-    if (previousCue !== shot.index) {
-      if (playing && previousCue >= 0 && previousCue + 1 === shot.index && !reduced.matches) capture()
-      else clearFade()
-      previousCue = shot.index
-    }
-    if (fading) {
-      const fraction = Math.min(1, shot.elapsed / 0.72)
-      fade.style.opacity = String(1 - fraction * fraction * (3 - 2 * fraction))
-      byId('shot').style.opacity = String(fraction)
-      if (fraction === 1) clearFade()
-    }
+    const transition = playing && previousCue >= 0 && previousCue + 1 === shot.index && !reduced.matches
+    previousCue = shot.index
+    const amount = playing && !reduced.matches ? Math.min(1, shot.elapsed / 0.74) : 1
+    const blend = amount * amount * (3 - 2 * amount)
+    displayCard(shot.overview, selected, order)
     if (index !== lastChapter) {
       lastChapter = index
       stats()
@@ -372,13 +358,29 @@ export function createPlayer(
     seek.style.setProperty('--elapsed', (100 * t) / duration + '%')
     update('clock', clock(t) + ' / ' + clock(duration))
     if (sync) {
-      show.renderAt(shot.animation, selected, calc, innerWidth, innerHeight, filmDrive(t, calc))
+      show.renderAt(
+        shot.animation,
+        selected,
+        calc,
+        innerWidth,
+        innerHeight,
+        filmDrive(t, calc),
+        shot.overview,
+      )
       orbitCamera.copy(show.camera)
       orbit.target.copy(show.target)
       orbit.update()
       sync = false
     }
-    renderer.render(show.scene, playing ? show.camera : orbitCamera)
+    const opacity = compositor!.draw(
+      playing ? show.camera : orbitCamera,
+      shot.overview,
+      selected,
+      transition,
+      blend,
+    )
+    byId('shot').style.opacity = String(opacity)
+    byId('comparison').style.opacity = String(opacity)
     dirty = false
   }
   return {
@@ -386,9 +388,11 @@ export function createPlayer(
       return active
     },
     close,
-    start(option: Pack) {
+    start(option: Pack, build: BuildOrder) {
+      order = build
       pack.value = option
       show ??= createShow(environment, shadow)
+      compositor ??= createCompositor(renderer, show)
       active = true
       film.hidden = false
       document.body.classList.add('presenting')

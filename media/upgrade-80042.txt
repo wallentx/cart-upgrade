@@ -1,52 +1,67 @@
 24V conversion · 12 Ah lithium
 
-00:00 · Stock 12V run
-Best Choice Products rates this twelve volt truck at two point eight miles per hour. Watch the wheels as the truck slows to a stop.
+00:00 · Best Choice Products 12V Ride-On
+This is the Best Choice Products twelve volt ride-on truck, model S K Y five five one zero. It's rated for two point eight miles per hour. Its four and a half amp hour battery stores fifty four watt hours of energy.
 
-00:11 · Lift the seat
-Lifting the seat reveals the original battery, controller and wiring harness. Their positions are approximate.
+00:18 · Your selected upgrades
+Here are the upgrade options you've selected. The goal is more speed and more torque at the rear wheels. Let's see how these parts work together.
 
-00:21 · Isolate the 12V pack
-Watch the red connector separate. The manual shows this plug, but the cable route is an estimate.
+00:30 · Why change the motors?
+Each R S seven seven five motor drives one rear wheel. Its gearbox trades motor speed for torque at the wheel. How much speed and pulling power you gain depends on gearing and load.
 
-00:30 · Remove the stock battery
-The original pack stores fifty four watt hours. Check the actual tray, restraint and space under the seat.
+00:45 · Why a 24V battery?
+The new motors run at twenty four volts, twice the stock voltage. Your lithium battery supplies those twenty four volts. It stores two hundred eighty eight watt hours, over five times the energy of the original pack.
 
-00:40 · Release the rear wheels
+01:02 · Why a new controller?
+The controller takes commands from the pedal and the parent remote, and regulates power to both motors. The replacement needs to handle twenty four volts and the current both motors draw at startup.
+
+01:17 · What stays at 12V?
+The fuse protects the wiring. The steering, lights, and audio are twelve volt systems, so they need a separate twelve volt supply. Now let’s look at the swap.
+
+01:30 · Lift the seat
+The seat lifts away to reveal the twelve volt battery, the controller, and the wiring harness.
+
+01:39 · Isolate the 12V pack
+The red plug connects the battery to the controller. Separating it disconnects the stock power supply.
+
+01:48 · Remove the stock battery
+The original battery lifts out of the tray. The controller stays in place while we move to the rear axle.
+
+01:58 · Release the rear wheels
 With the rear wheels out of the way, you can see both drive hubs. The motor leads separate from the harness.
 
-00:49 · Withdraw the axle
+02:07 · Withdraw the axle
 The axle slides out. Both gearboxes leave the carrier, exposing the original mounting points.
 
-00:58 · RS775 × FY750
-Each motor is advertised at two hundred and eighty watts and twenty five thousand R P M. The gearbox has four stages and an eighteen millimeter bore. Verify the kit quantity.
+02:16 · RS775 × FY750
+Each R S seven seven five motor is rated at two hundred eighty watts. The F Y seven fifty gearboxes reduce motor speed in four stages.
 
-01:13 · Align the new drives
-This is a trial fit. Check the axle diameter, wheel couplers, carrier and clearance around both motors.
+02:29 · Align the new drives
+The two gearboxes line up with the rear axle. The motors face inward, and the output hubs face the wheels.
 
-01:23 · Unplug the stock receiver
-The original controller and its wiring lift away. We still need to check whether the new connectors match.
+02:39 · Unplug the stock receiver
+Under the seat, the wiring harness separates from the stock controller. The board lifts out, making room for its replacement.
 
-01:32 · HY2005RX-24V/40A
-The R M version differs. Confirm remote pairing, soft start, emergency stop, and steering voltage. This handset is illustrative.
+02:49 · HY2005RX-24V/40A
+The receiver reads commands from the pedal and the parent remote. It regulates power to the two drive motors.
 
-01:44 · Position the receiver
-The board lists forty amps as a maximum. Verify that it can handle both motors at startup and under sustained load.
+02:59 · Position the receiver
+The twenty four volt controller moves into the bay beside the battery tray. Its two drive outputs serve the left and right motors.
 
-01:55 · 24V lithium · 12 Ah
-The seller shows a twenty nine point four volt, two amp charger and an Anderson style plug. Verify the surge limit of the thirty amp battery management system.
+03:10 · 24V lithium · 12 Ah
+The twelve amp hour lithium pack stores two hundred eighty eight watt hours. Its blue connector carries power to the truck, and a separate jack accepts the charger.
 
-02:08 · Check the battery bay
-The case measures two hundred sixteen by one hundred seven by one hundred fourteen millimeters. It exceeds the modeled seat gap by twenty three millimeters, before the handle or leads. Measure the real truck.
+03:23 · Battery bay clearance
+The lithium case measures two hundred sixteen by one hundred seven by one hundred fourteen millimeters. In this model, it stands twenty three millimeters taller than the original seat gap.
 
-02:24 · Protect the positive lead
-The fuse holder is illustrative. Fuse selection depends on the actual wiring, connectors and verified current profile.
+03:38 · Protect the positive lead
+The inline fuse sits close to the positive battery terminal. Excessive current opens the fuse and interrupts power to the circuit.
 
-02:35 · Keep the 12V loads separate
-Steering, lights and audio need compatible supplies and controls. The diagram shows their roles, without specifying pin connections.
+03:49 · Keep the 12V loads separate
+The blue paths lead to the drive motors. The green path marks the supply interface for the truck’s twelve volt accessories.
 
-02:47 · Return the axle, wheels and seat
-The raised seat illustrates the clearance issue. Mounts, restraints, braking and the parent override still need verification.
+03:59 · Return the axle, wheels and seat
+The axle slides back through both gearboxes. The wheels return to the hubs, and the seat sits higher to clear the new battery.
 
-02:58 · 24V concept run
+04:10 · 24V concept run
 Compare the simulation with the stock two point eight miles per hour. Torque and acceleration are launch estimates. Open Estimates to try different inputs.

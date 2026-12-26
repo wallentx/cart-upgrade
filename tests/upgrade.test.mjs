@@ -124,3 +124,26 @@ test('the exported GLB contains ten independent candidate models with provenance
     })
   }
 })
+
+test('comparison shots highlight the original assembly with the seat and wheels still mounted', () => {
+  const get = (name) => show.truck.parts.find((p) => p.name === name)
+  const cases = [
+    ['motors', ['Left rear motor', 'Right rear motor', 'Right gearbox', 'Left gearbox']],
+    ['battery', ['12V battery']],
+    ['controller', ['Controller']],
+    ['support', ['Media player', 'Steering actuator', 'Right headlight', 'Left headlight']],
+  ]
+  for (const [kind, names] of cases) {
+    show.renderAt(6, '80042', calc, 1280, 850, drive(6, calc), { kind, progress: 0.5 })
+    const highlighted = show.truck.parts.filter((p) =>
+      p.children.some((m) => m.material.name === 'Stock highlight'),
+    )
+    assert.deepEqual(highlighted.map((p) => p.name).sort(), names.sort())
+    for (const p of [get('Driver seat'), ...show.truck.wheels]) {
+      assert.equal(p.visible, true)
+      assert.deepEqual(p.position.toArray(), p.userData.origin)
+    }
+  }
+  sample(14)
+  assert.equal(get('Driver seat').visible, false)
+})

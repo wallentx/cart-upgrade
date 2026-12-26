@@ -94,6 +94,7 @@ export function createGarage(
   const quote = el('motor-price') as HTMLInputElement
   const quantity = el('quantity') as HTMLSelectElement
   quote.placeholder = (products[0].price / 100).toFixed(2)
+  let order = { kits: 1, quote: null as number | null }
   let view: ReturnType<typeof showcase> | undefined, controls: OrbitControls | undefined
   let active = false,
     selected = 0,
@@ -140,6 +141,7 @@ export function createGarage(
     if (unit === null) quantity.value = '1'
     quantity.disabled = unit === null
     const kits = Number(quantity.value)
+    order = { kits, quote: unit }
     const price = buildPrice(pack, kits, unit)
     el('subtotal').textContent = dollars(price)
     el('price-note').textContent =
@@ -167,6 +169,7 @@ export function createGarage(
     const p = products[i]
     el('part-title').textContent = p.title
     el('part-type').textContent = p.category
+    el('part-purpose').textContent = p.purpose
     el('part-note').textContent = p.note
     el('kit-count').hidden = i !== 0
     el('part-stats').replaceChildren(
@@ -216,6 +219,9 @@ export function createGarage(
   return {
     get active() {
       return active
+    },
+    get order() {
+      return order
     },
     get pack() {
       return pack

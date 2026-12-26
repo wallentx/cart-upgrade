@@ -1,52 +1,67 @@
 WEBVTT
 
-00:00:00.650 --> 00:00:08.575
-Best Choice Products rates this 12V truck at 2.8 mph. Watch the wheels as the truck slows to a stop.
+00:00:00.650 --> 00:00:15.275
+The red SKY5510 is rated for 2.8 mph. Its stock 12V, 4.5 Ah battery stores 54 Wh of energy.
 
-00:00:11.650 --> 00:00:18.950
-Lifting the seat reveals the original battery, controller and wiring harness. Their positions are approximate.
+00:00:18.650 --> 00:00:27.350
+The goal is more speed and more torque at the rear wheels. Here’s how the parts you selected work together.
 
-00:00:21.650 --> 00:00:28.025
-Watch the red connector separate. The manual shows this plug, but the cable route is an estimate.
+00:00:30.650 --> 00:00:43.175
+Each RS775 motor drives one rear wheel. Its gearbox trades motor speed for wheel torque. Gearing and load determine the result.
 
-00:00:30.650 --> 00:00:37.550
-The original pack stores 54 watt-hours. Check the actual tray, restraint and space under the seat.
+00:00:45.650 --> 00:00:58.500
+The new motors need 24V. Your kit pairs two 12V batteries in series so their voltages add up to 24V.
 
-00:00:40.650 --> 00:00:47.025
+00:01:02.650 --> 00:01:14.425
+The controller turns pedal and remote commands into power for both motors. It must handle 24V and the current both motors draw at startup.
+
+00:01:17.650 --> 00:01:27.900
+The fuse protects the wiring. A separate 12V supply keeps the original steering, lights and audio at their operating voltage.
+
+00:01:30.650 --> 00:01:36.775
+The seat lifts away to reveal the 12V battery, controller and wiring harness.
+
+00:01:39.650 --> 00:01:46.100
+The red plug connects the battery to the controller. Separating it disconnects the stock power supply.
+
+00:01:48.650 --> 00:01:55.350
+The original battery lifts out of the tray. The controller stays in place while we move to the rear axle.
+
+00:01:58.650 --> 00:02:05.025
 With the rear wheels out of the way, you can see both drive hubs. The motor leads separate from the harness.
 
-00:00:49.650 --> 00:00:56.150
+00:02:07.650 --> 00:02:14.150
 The axle slides out. Both gearboxes leave the carrier, exposing the original mounting points.
 
-00:00:58.650 --> 00:01:10.625
-Each motor is advertised at 280 W and 25,000 RPM. The gearbox has four stages and an 18 mm bore. Verify the kit quantity.
+00:02:16.650 --> 00:02:27.100
+The RS775 motors are rated at 280 W each. The FY750 gearboxes reduce motor speed in four stages.
 
-00:01:13.650 --> 00:01:20.800
-This is a trial fit. Check the axle diameter, wheel couplers, carrier and clearance around both motors.
+00:02:29.650 --> 00:02:36.600
+The two gearboxes line up with the rear axle. The motors face inward, and the output hubs face the wheels.
 
-00:01:23.650 --> 00:01:30.175
-The original controller and its wiring lift away. We still need to check whether the new connectors match.
+00:02:39.650 --> 00:02:47.175
+Under the seat, the wiring harness separates from the stock controller. The board lifts out, making room for its replacement.
 
-00:01:32.650 --> 00:01:41.925
-The RM version differs. Confirm remote pairing, soft start, emergency stop and steering voltage. This handset is illustrative.
+00:02:49.650 --> 00:02:56.525
+The receiver reads commands from the pedal and the parent remote. It regulates power to the two drive motors.
 
-00:01:44.650 --> 00:01:52.300
-The board lists 40 A as a maximum. Verify that it can handle both motors at startup and under sustained load.
+00:02:59.650 --> 00:03:07.825
+The 24V controller moves into the bay beside the battery tray. Its two drive outputs serve the left and right motors.
 
-00:01:55.650 --> 00:02:04.075
-This kit includes two 12V batteries, a Power Wheels style plug and a charger. Capacity and chemistry are unconfirmed.
+00:03:10.650 --> 00:03:18.250
+Two 12V batteries share a single power connector. The kit includes a 24V charger for the pair.
 
-00:02:08.650 --> 00:02:20.450
-The 152 × 152 × 95 mm pack exceeds the modeled seat gap by 4 mm before the leads. Measure the real truck.
+00:03:23.650 --> 00:03:34.800
+The twin pack measures 152 × 152 × 95 mm. In this model, it stands 4 mm taller than the original seat gap.
 
-00:02:24.650 --> 00:02:32.800
-The fuse holder is illustrative. Fuse selection depends on the actual wiring, connectors and verified current profile.
+00:03:38.650 --> 00:03:47.175
+The inline fuse sits close to the positive battery terminal. Excessive current opens the fuse and interrupts power to the circuit.
 
-00:02:35.650 --> 00:02:44.825
-Steering, lights and audio need compatible supplies and controls. The diagram shows their roles, without specifying pin connections.
+00:03:49.650 --> 00:03:57.225
+The blue paths lead to the drive motors. The green path marks the supply interface for the truck’s 12V accessories.
 
-00:02:47.650 --> 00:02:55.725
-The raised seat illustrates the clearance issue. Mounts, restraints, braking and the parent override still need verification.
+00:03:59.650 --> 00:04:07.625
+The axle slides back through both gearboxes. The wheels return to the hubs, and the seat sits higher to clear the new battery.
 
-00:02:58.650 --> 00:03:08.700
+00:04:10.650 --> 00:04:20.700
 Compare the simulation with the stock 2.8 mph. Torque and acceleration are launch estimates. Open Estimates to try different inputs.

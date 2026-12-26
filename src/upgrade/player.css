@@ -550,10 +550,7 @@ summary {
     display: none;
   }
 }
-#dissolve {
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 32%, #fff 0%, #f3f4f6 62%, #e9ebef);
-}
+
 #film #close-film {
   padding: 0 14px;
   font: 600 13px system-ui;
@@ -645,5 +642,137 @@ summary {
   }
   #film #tune {
     padding-inline: 7px;
+  }
+}
+#comparison {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stock-name,
+.replacement {
+  position: absolute;
+  color: white;
+  background: #182131;
+  box-shadow: 0 9px 25px #0d152524;
+}
+.stock-name {
+  pointer-events: none;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.stock-name:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff9822;
+}
+.replacement {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 9px 30px #12192832,
+    0 0 0 1px #272e40;
+}
+.replacement small,
+.replacement h3,
+.part-detail,
+.selected-list {
+  background: #182131;
+}
+.replacement small {
+  font-size: 11px;
+  color: #ff919b;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 17px 18px 5px;
+}
+.replacement h3 {
+  font-size: clamp(18px, 1.85vw, 27px);
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  margin: 0;
+  padding: 0 18px 10px;
+}
+.part-detail {
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #e2e8f2;
+}
+#part-window {
+  flex: 1;
+}
+.selected-list:empty,
+#comparison[data-kind='build'] :is(#part-window, .part-detail) {
+  display: none;
+}
+.selected-list {
+  display: grid;
+  padding: 0 18px 6px;
+  flex: 1;
+}
+.selected-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  border-top: 1px solid #ffffff26;
+  font-size: clamp(12px, 1.16vw, 16px);
+}
+.selected-list b {
+  font-variant-numeric: tabular-nums;
+}
+.selected-list > div:last-child {
+  font-weight: 700;
+  color: #ffabb3;
+}
+@media (max-height: 610px), (max-width: 719px) {
+  .replacement {
+    border-radius: 12px;
+  }
+  .replacement small {
+    font-size: 9px;
+    padding: 8px 12px 3px;
+  }
+  .replacement h3 {
+    font-size: 16px;
+    padding: 0 12px 5px;
+  }
+  .part-detail {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+  .selected-list {
+    padding: 0 12px 4px;
+  }
+  .stock-name {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+}
+@media (max-height: 475px) {
+  .replacement small {
+    display: none;
+  }
+  .replacement h3 {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .selected-list > div,
+  .part-detail {
+    font-size: 10px;
   }
 }
