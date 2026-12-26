@@ -106,6 +106,7 @@ test('workshop keeps the inspection camera clear and both worlds have finite geo
     bay.update(camera, false)
     assert.equal(bay.room.visible, true)
     assert.equal(opening.visible, y <= 0)
+    assert.equal(bay.room.getObjectByName('Floor markings').visible, y > 0)
     assert.deepEqual(bay.room.scale.toArray(), [1, 1, 1])
     assert.equal(camera.near, 0.055)
   }

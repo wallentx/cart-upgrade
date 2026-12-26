@@ -171,6 +171,7 @@ export function createWorkshop() {
   floor.position.y = -0.008
   floor.receiveShadow = true
   room.add(floor)
+  const paint = new Kit()
   // The top floor is one-sided. Four slab edges frame the opening from
   // below so orbiting underneath keeps the same room in view.
   const underside = new T.Group()
@@ -221,8 +222,8 @@ export function createWorkshop() {
   for (const s of [-1, 1]) {
     k.box(graphite, 1.32 * s, 2.938, 0, 0.29, 0.128, 2.29)
     k.light(0xfff6e1, 1.32 * s, 2.868, 0, 0.255, 0.043, 2.216)
-    k.box(0x585c5f, s * 1.17, -0.007, 0, 0.008, 0.004, depth)
-    k.box(0x585c5f, 0, -0.006, s * 1.17, width, 0.004, 0.008)
+    paint.box(0x585c5f, s * 1.17, -0.007, 0, 0.008, 0.004, depth)
+    paint.box(0x585c5f, 0, -0.006, s * 1.17, width, 0.004, 0.008)
   }
   // Low caster chest tucked between the bench and the wall.
   for (const s of [-1, 1]) {
@@ -244,8 +245,8 @@ export function createWorkshop() {
   // Painted corner marks keep the inspection area visible in orbit.
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
-      k.box(0xe9af43, x * 0.476, -0.004, z * 0.71, 0.205, 0.003, 0.029)
-      k.box(0xe9af43, x * 0.564, -0.004, z * 0.604, 0.029, 0.003, 0.183)
+      paint.box(0xe9af43, x * 0.476, -0.004, z * 0.71, 0.205, 0.003, 0.029)
+      paint.box(0xe9af43, x * 0.564, -0.004, z * 0.604, 0.029, 0.003, 0.183)
     }
   // A coiled lead hangs on the return wall by the bench.
   k.place(0, 0, Math.PI / 2)
@@ -256,6 +257,8 @@ export function createWorkshop() {
   k.box(0xe9a447, 1.325, 0.284, -2.754, 0.06, 0.16, 0.061)
   k.place()
   const props = k.finish('Workshop fittings')
+  const markings = paint.finish('Floor markings')
+  props.add(markings)
   props.traverse((o) => {
     o.castShadow = false
     o.receiveShadow = false
@@ -271,7 +274,7 @@ export function createWorkshop() {
     const p = camera.position
     room.visible = !wire
     underside.visible = p.y <= 0
-    floor.visible = p.y > 0
+    floor.visible = markings.visible = p.y > 0
     if (underside.visible) {
       for (const { wall, normal, depth } of sides) wall.visible = p.dot(normal) < depth - 0.09
     }
