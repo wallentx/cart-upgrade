@@ -106,11 +106,9 @@ try {
     await page.waitForFunction(() => document.querySelector('#zone').textContent === 'Driveway')
     await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     for (const selector of ['#drive-camera', '#drive-power', '#drive-range', '#drive-direction']) {
+      console.log('Checking switch', selector)
       await tap(selector)
-      await page.waitForFunction(
-        (s) => document.querySelector(s).getAttribute('aria-pressed') === 'true',
-        selector,
-      )
+      assert.equal(await page.getAttribute(selector, 'aria-pressed'), 'true', selector)
     }
     await page.waitForFunction(() => document.querySelector('#gear').textContent === 'R')
     await page.screenshot({ path: 'test-drive-front-' + viewport.width + '.png' })

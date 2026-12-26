@@ -312,6 +312,7 @@ export function createDrive(
   }
   function reset() {
     resetRide(state)
+    updateSwitches()
     force = true
     pause(false)
   }
@@ -335,6 +336,15 @@ export function createDrive(
     direction = el('drive-direction'),
     hint = el('pedal-hint')
   const power = el('drive-power')
+  // Update the switches in their input handlers. Replacing their contents
+  // every frame can interrupt pointer activation on slow renderers.
+  function updateSwitches() {
+    el('gear').textContent = state.reverse ? 'R' : 'F'
+    direction.setAttribute('aria-pressed', String(state.reverse))
+    range.setAttribute('aria-pressed', String(state.low))
+    range.textContent = state.low ? 'Low' : 'High'
+    redraw = true
+  }
   function configure() {
     course?.configure(state.upgraded, selected)
     power.setAttribute('aria-pressed', String(state.upgraded))
@@ -350,10 +360,10 @@ export function createDrive(
   }
   range.onclick = () => {
     state.low = !state.low
-    redraw = true
+    updateSwitches()
   }
   direction.onclick = () => {
-    if (shift(state, down('pedal'))) redraw = true
+    if (shift(state, down('pedal'))) updateSwitches()
   }
   let front = false
   function setCamera(value: boolean) {
@@ -468,7 +478,10 @@ export function createDrive(
       advance(state, { pedal, steer }, dt)
       if (!state.stopped && drag === undefined && Math.abs(state.speed) > 0.035) course.follow(dt)
     }
-    if (old !== state.resetCount) force = true
+    if (old !== state.resetCount) {
+      force = true
+      updateSwitches()
+    }
     for (const button of buttons) button.classList.toggle('pressed', down(button.dataset.command!))
     course.render(state, dt, force, front)
     force = redraw = false
@@ -476,12 +489,9 @@ export function createDrive(
     mapDraw(ctx, state)
     location.textContent = surface(state.x, state.z)
     el('mph').textContent = mph(Math.hypot(state.speed, state.slip)).toFixed(1)
-    el('gear').textContent = state.reverse ? 'R' : 'F'
-    hint.textContent = pedal ? 'Lift to stop' : 'Hold to go'
-    direction.setAttribute('aria-pressed', String(state.reverse))
+    const pedalText = pedal ? 'Lift to stop' : 'Hold to go'
+    if (hint.textContent !== pedalText) hint.textContent = pedalText
     direction.setAttribute('aria-disabled', String(!!(pedal || state.speed || state.slip)))
-    range.setAttribute('aria-pressed', String(state.low))
-    range.textContent = state.low ? 'Low' : 'High'
     const cause = state.warning
     const warning = paused
       ? 'Drive paused'
@@ -520,6 +530,7 @@ export function createDrive(
       document.body.classList.add('driving')
       Object.assign(state, freshRide())
       selected = pack
+      updateSwitches()
       configure()
       force = true
       slowSeconds = 0
