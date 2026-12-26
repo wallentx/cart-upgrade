@@ -52,6 +52,7 @@ try {
     await page.selectOption('#quantity', '2')
     await page.locator('.part-row button').last().click()
     assert.equal(await page.textContent('#subtotal'), '$499.22')
+    await page.locator('.part-row button').first().click()
     await page.fill('#motor-price', '')
     assert.equal(await page.inputValue('#quantity'), '1')
     assert.equal(await page.textContent('#subtotal'), '$484.33')
