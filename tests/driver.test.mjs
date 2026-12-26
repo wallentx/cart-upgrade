@@ -37,3 +37,36 @@ test('the seated driver keeps both feet in the well and both hands on the steeri
   }
   assert.equal(truck.root.getObjectByName('Driver'), undefined)
 })
+
+test('elbows stay outside and behind the hands across the steering and seat travel', () => {
+  const truck = createRideOnModel()
+  const driver = createDriver(truck)
+  const kit = createPowertrain(truck)
+  const parts = (name) => driver.root.children.filter((part) => part.name === name)
+  const elbows = parts('Elbow')
+  const wrists = parts('Wrist')
+  const upperArms = parts('Upper arm')
+  const grips = parts('Grip')
+  assert.equal(elbows.length, 2)
+  for (const pack of [null, '13882', '80042']) {
+    const lift = kit.select(!!pack, pack ?? '80042')
+    for (const steer of [-0.53, -0.26, 0, 0.26, 0.53]) {
+      truck.steering.rotation.y = steer * 0.63
+      for (const travel of [-Math.PI / 10, 0, Math.PI / 10]) {
+        driver.pose(steer, travel, 2, lift)
+        for (const [i, elbow] of elbows.entries()) {
+          const hand = grips[i].position
+          const joint = elbow.position
+          const wrist = wrists[i].position
+          assert.ok(Math.sign(hand.x) * joint.x > Math.abs(hand.x) + 0.08, 'elbows must point outward')
+          assert.ok(joint.z < hand.z, 'elbow must stay behind the grip')
+          assert.ok(joint.y > wrist.y && joint.y < upperArms[i].position.y)
+          const toShoulder = upperArms[i].position.clone().sub(joint)
+          const toWrist = wrist.clone().sub(joint)
+          const degrees = (toShoulder.angleTo(toWrist) * 180) / Math.PI
+          assert.ok(degrees > 90 && degrees < 135, 'elbow angle ' + degrees)
+        }
+      }
+    }
+  }
+})

@@ -12,8 +12,8 @@ const v = new T.Vector3()
 
 // The driver is in metres, independent of the truck's decimetre modeling frame.
 export const stature = 1.8542
-const arm = 0.292,
-  forearm = 0.277
+const arm = 0.274,
+  forearm = 0.248
 const skin = finish('Skin', 0xae7e6f, 0.81)
 const ear = finish('Ear', 0xa16657, 0.83)
 const jeans = finish('Indigo denim', 0x263650, 0.9)
@@ -176,23 +176,23 @@ function leg(root: T.Group, s: number) {
       0.002,
     ).rotation.x = 0.39
   }
-  const hip = at([s * 0.105, 0.398, -0.15])
-  const ankle = at([s * 0.124, 0.327, 0.004])
+  const hip = at([s * 0.09, 0.43, -0.15])
+  const ankle = at([s * 0.09, 0.333, 0.004])
   const knee = ball(root, 'Raised knee', jeans, [0, 0, 0], [0.074, 0.076, 0.077]).position
-  const thigh = tube(root, 'Jeans · thigh', jeans, 0.088, 0.074)
-  const shin = tube(root, 'Jeans · shin', jeans, 0.06, 0.04)
+  const thigh = tube(root, 'Jeans · thigh', jeans, 0.082, 0.071)
+  const shin = tube(root, 'Jeans · shin', jeans, 0.054, 0.033)
   const cuff = tube(root, 'Denim cuff', hem, 0.05, 0.05)
   const sock = tube(root, 'Ankle sock', rubber, 0.036, 0.033)
   const upper = 0.444,
-    lower = 0.473
+    lower = 0.477
   const a = new T.Vector3(),
     b = new T.Vector3()
   return (lift: number) => {
-    hip.y = 0.398 + lift * 0.86
-    hip.z = -0.15 - lift * 0.54
+    hip.y = 0.43 + lift * 0.65
+    hip.z = -0.15 - lift * 0.28
     // Intersect two circles in the vertical plane of the flared knee.
-    // With a raised seat the knees fan out further, while the feet stay planted.
-    knee.x = s * (0.302 + lift * 0.09)
+    // Keep the knees clear of the forearms as the seat rises.
+    knee.x = s * (0.413 - lift * 0.02)
     const dy = ankle.y - hip.y,
       dz = ankle.z - hip.z,
       d = Math.hypot(dy, dz)
@@ -210,47 +210,53 @@ function leg(root: T.Group, s: number) {
 }
 
 function makeArm(root: T.Group, s: number, cloth: T.Material) {
-  const upper = tube(root, 'Upper arm', skin, 0.06, 0.05)
+  const upper = tube(root, 'Upper arm', skin, 0.056, 0.046)
   const sleeve = tube(root, 'Floral sleeve', cloth, 0.077, 0.068)
   const cuff = tube(root, 'Sleeve hem', cloth, 0.069, 0.069)
-  const elbow = ball(root, 'Elbow', skin, [0, 0, 0], [0.051, 0.051, 0.051])
-  const lower = tube(root, 'Forearm', skin, 0.047, 0.029)
+  const elbow = ball(root, 'Elbow', skin, [0, 0, 0], [0.046, 0.046, 0.046])
+  const lower = tube(root, 'Forearm', skin, 0.043, 0.028)
+  const wrist = ball(root, 'Wrist', skin, [0, 0, 0], [0.029, 0.029, 0.029]).position
+  // The fingers curl around the rim, just above the horizontal spokes.
+  const angle = 0.36
+  const grip = at([s * 1.01 * Math.cos(angle), 0.241, 1.01 * Math.sin(angle)])
+  const gripRotation = new T.Quaternion().setFromAxisAngle(up, -s * angle)
   const hand = group(root, 'Grip')
-  ball(hand, 'Palm', skin, [0, 0, 0], [0.037, 0.033, 0.047])
-  for (let i = 0; i < 4; i++)
-    ball(hand, 'Finger', skin, [-s * 0.014, 0.012, (i - 1.5) * 0.018], [0.031, 0.021, 0.011])
-  ball(hand, 'Thumb', skin, [-s * 0.023, 0.031, 0.011], [0.016, 0.017, 0.032]).rotation.y = s * 0.54
+  ball(hand, 'Palm', skin, [s * 0.004, 0.008, -0.001], [0.032, 0.025, 0.038])
+  for (let i = 0; i < 4; i++) {
+    const z = (i - 1.5) * 0.016 - 0.007
+    ball(hand, 'Finger', skin, [s * 0.023, -0.012, z], [0.012, 0.024, 0.0095]).rotation.z = -s * 0.16
+    ball(hand, 'Fingertip', skin, [s * 0.009, -0.038, z], [0.019, 0.009, 0.0095]).rotation.z = s * 0.26
+  }
+  ball(hand, 'Thumb', skin, [-s * 0.018, -0.001, -0.003], [0.014, 0.015, 0.032]).rotation.y = s * 0.36
 
-  // Two-link IK. Fold the elbows between the knees while both hands follow the rim.
+  // Solve the two arm segments to the wrist, keeping the elbow out to
+  // the side and just above the thigh as the wheel turns.
   const axis = new T.Vector3(),
     bend = new T.Vector3(),
     joint = elbow.position,
     shoulder = new T.Vector3()
   const sleeveEnd = new T.Vector3(),
     seam = new T.Vector3()
-  const grip = at([s * 0.998, 0.224, 0.16])
   return (torso: T.Group, steering: T.Group) => {
     shoulder
-      .set(s * 0.187, 0.48, -0.017)
+      .set(s * 0.183, 0.48, -0.017)
       .applyQuaternion(torso.quaternion)
       .add(torso.position)
     steering.localToWorld(hand.position.copy(grip))
     root.worldToLocal(hand.position)
-    hand.quaternion.copy(steering.quaternion)
-    axis.subVectors(hand.position, shoulder)
+    hand.quaternion.copy(steering.quaternion).multiply(gripRotation)
+    wrist.set(s * 0.004, 0.041, -0.009).add(hand.position)
+    axis.subVectors(wrist, shoulder)
     const d = axis.length()
     axis.normalize()
     const along = (arm * arm - forearm * forearm + d * d) / (2 * d)
-    bend
-      .set(-s * 0.38, 0, 1)
-      .projectOnPlane(axis)
-      .normalize()
+    bend.set(s, 0, 1.36).projectOnPlane(axis).normalize()
     joint
       .copy(shoulder)
       .addScaledVector(axis, along)
       .addScaledVector(bend, Math.sqrt(Math.max(0, arm * arm - along * along)))
     between(upper, shoulder, joint)
-    between(lower, joint, hand.position)
+    between(lower, joint, wrist)
     between(sleeve, shoulder, sleeveEnd.copy(shoulder).lerp(joint, 0.68))
     between(cuff, seam.copy(shoulder).lerp(joint, 0.625), sleeveEnd)
   }
@@ -308,6 +314,8 @@ export function createDriver(truck: Truck, portrait?: Portrait) {
     [0.058, 0.075],
   ])
     ball(torso, 'Button', button, [0, y, z], [0.006, 0.006, 0.004])
+  // Lean back enough to reach the low wheel while keeping his gaze level.
+  const recline = 0.165
   const roll = new T.Quaternion(),
     pitch = new T.Quaternion()
   function pose(steer: number, travel: number, speed: number, lift = 0) {
@@ -317,10 +325,10 @@ export function createDriver(truck: Truck, portrait?: Portrait) {
     for (const solve of legs) solve(lift)
     const motion = Math.min(1, Math.abs(speed) / 1.25)
     const bounce = Math.sin(travel * 5) * motion
-    pitch.setFromAxisAngle(at([1, 0, 0]), 0.083 + 0.014 * bounce)
-    roll.setFromAxisAngle(at([0, 0, 1]), -0.092 * steer)
+    pitch.setFromAxisAngle(at([1, 0, 0]), -recline + 0.014 * bounce)
+    roll.setFromAxisAngle(at([0, 0, 1]), -0.024 * steer)
     torso.quaternion.copy(roll).multiply(pitch)
-    head.rotation.set(-0.09 - 0.025 * bounce, 0.48 * steer, 0.106 + 0.018 * bounce)
+    head.rotation.set(recline - 0.008 - 0.025 * bounce, 0.48 * steer, 0.106 + 0.018 * bounce)
     for (const solve of arms) solve(torso, truck.steering)
   }
   pose(0, 0, 0)
