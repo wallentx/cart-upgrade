@@ -21,14 +21,21 @@ try {
     const page = await browser.newPage({ viewport })
     page.setDefaultTimeout(45000)
     const problems = []
-    page.on('pageerror', (err) => problems.push(err.message))
+    page.on('pageerror', (err) => {
+      console.error(err)
+      problems.push(err.message)
+    })
+    page.on('crash', () => console.error('Browser page crashed'))
     page.on('response', (response) => {
       if (response.status() >= 400) problems.push(response.url())
     })
     const fallback = viewport.width === 390
     page.on('console', (msg) => {
       if (msg.type() === 'warning') console.log('Browser warning:', msg.text().slice(0, 200))
-      if (msg.type() === 'error') problems.push(msg.text().slice(0, 500))
+      if (msg.type() === 'error') {
+        console.error(msg.text().slice(0, 500))
+        problems.push(msg.text().slice(0, 500))
+      }
     })
     await page.goto(url + (fallback ? '?renderer=webgl' : ''))
 
@@ -81,6 +88,18 @@ try {
     await page.waitForSelector('#upgrade')
     assert.equal(new URL(page.url()).pathname, '/cart-upgrade/')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    // Target the actual center of each HUD control, independent of the
+    // animation-frame stability heuristic used by locator.click().
+    async function tap(selector) {
+      const target = page.locator(selector)
+      await target.waitFor({ state: 'visible' })
+      const rect = await target.boundingBox()
+      assert.ok(rect)
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2
+      assert.ok(await target.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [x, y]))
+      await page.mouse.click(x, y)
+    }
     await page.click('#drive')
     await page.waitForSelector('#drive-view')
     assert.equal(new URL(page.url()).searchParams.get('drive'), '1')
@@ -94,11 +113,18 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('#mph').textContent) > 0)
     if (fallback) await page.mouse.up()
     else await page.keyboard.up('ArrowUp')
-    await page.click('#drive-pause')
+    console.log('Vehicle moved')
+    if (fallback) await tap('#drive-pause')
+    else await page.keyboard.press('p')
     await page.waitForFunction(() => document.querySelector('#alert-title').textContent === 'Drive paused')
-    await page.click('#drive-reset')
+    console.log('Drive paused')
+    await tap('#drive-reset')
     await page.waitForFunction(() => document.querySelector('#mph').textContent === '0.0')
-    await page.click('#drive-exit')
+    await page.waitForFunction(
+      () => document.querySelector('#alert-title').textContent === 'Back on the driveway',
+    )
+    console.log('Vehicle respawned')
+    await tap('#drive-exit')
     await page.waitForSelector('#drive')
     assert.deepEqual(problems, [])
     await page.close()
