@@ -100,24 +100,23 @@ try {
       assert.ok(await target.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [x, y]))
       await page.mouse.click(x, y)
     }
+    // Software WebGPU and WebGL can take over 45s to present a whole block
+    // with shadows. Bound the Drive checks separately from the viewer tests.
+    page.setDefaultTimeout(150000)
     await page.click('#drive')
     await page.waitForSelector('#drive-view')
     assert.equal(new URL(page.url()).searchParams.get('drive'), '1')
     await page.waitForFunction(() => document.querySelector('#zone').textContent === 'Driveway')
     console.log('First driveway frame submitted')
-    await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
+    if (!fallback) await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     for (const selector of ['#drive-camera', '#drive-power', '#drive-range', '#drive-direction']) {
       console.log('Checking switch', selector)
       await tap(selector)
       assert.equal(await page.getAttribute(selector, 'aria-pressed'), 'true', selector)
     }
     await page.waitForFunction(() => document.querySelector('#gear').textContent === 'R')
-    // Give the browser a frame to present the selected build before capture.
-    await page.waitForFunction(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
-    )
-    console.log('Driver view rendered')
-    await page.screenshot({ path: 'test-drive-front-' + viewport.width + '.png' })
+    assert.equal(await page.textContent('#drive-range'), 'Low')
+    assert.equal(await page.textContent('#camera-label'), 'Chase')
     await tap('#drive-direction')
     await page.waitForFunction(() => document.querySelector('#gear').textContent === 'F')
     if (fallback) {
@@ -133,11 +132,14 @@ try {
     else await page.keyboard.press('p')
     await page.waitForFunction(() => document.querySelector('#alert-title').textContent === 'Drive paused')
     console.log('Drive paused')
+    assert.equal(await page.getAttribute('#drive-power', 'aria-pressed'), 'true')
+    if (fallback) await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     await tap('#drive-reset')
     await page.waitForFunction(() => document.querySelector('#mph').textContent === '0.0')
     await page.waitForFunction(
       () => document.querySelector('#alert-title').textContent === 'Back on the driveway',
     )
+    assert.equal(await page.getAttribute('#drive-power', 'aria-pressed'), 'true')
     console.log('Vehicle respawned')
     await tap('#drive-exit')
     await page.waitForSelector('#drive')
