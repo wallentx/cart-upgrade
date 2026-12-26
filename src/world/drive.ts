@@ -1,0 +1,444 @@
+import * as T from 'three/webgpu'
+import { createRideOnModel } from '../model.ts'
+import { advance, freshRide, grace, resetRide, topSpeed, type Ride } from './driving.ts'
+import { home, houses, hits, obstacles, spawn, street, surface } from './plan.ts'
+import { neighborhood } from './neighborhood.ts'
+import { Kit } from './kit.ts'
+import './drive.css'
+
+const el = (id: string) => document.getElementById(id)!
+const pi = Math.PI
+function patrol() {
+  const k = new Kit()
+  k.box(0x1b2631, 0, 0.68, 0, 1.84, 0.61, 4.6)
+  k.box(0xf4f4ec, 0, 0.812, 0, 1.872, 0.617, 2.41)
+  k.box(0x1c3343, 0, 1.272, -0.041, 1.657, 0.52, 2.254)
+  k.box(0x1b2631, 0, 1.55, 0, 1.746, 0.123, 2.368)
+  k.box(0x222530, 0, 1.694, 0, 1.327, 0.129, 0.367)
+  for (const side of [-1, 1]) {
+    k.box(0x233043, side * 0.829, 1.313, 0.01, 0.088, 0.507, 0.108)
+    k.box(0x222933, side * 0.942, 0.707, 0, 0.038, 0.147, 2.676)
+    for (const z of [-1.47, 1.47])
+      k.add('pipe', 0x212632, [side * 0.87, 0.35, z], [0.716, 0.258, 0.716], [0, 0, pi / 2])
+    k.light(0xfff8d6, side * 0.633, 0.757, 2.312, 0.448, 0.146, 0.041)
+  }
+  k.shade(0, 0, 3.36, 6)
+  const body = k.finish('Patrol')
+  const lamps = [0xe52034, 0x1648f7].map((color, i) => {
+    const material = new T.MeshBasicMaterial({ color, toneMapped: false })
+    const mesh = new T.Mesh(new T.BoxGeometry(0.55, 0.16, 0.313), material)
+    mesh.position.set(i ? 0.309 : -0.309, 1.792, 0)
+    body.add(mesh)
+    return material
+  })
+  return { body, lamps }
+}
+
+function createCourse(environment: T.Texture | null, contact: T.Texture) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(58, 1, 0.032, 115)
+  scene.environment = environment
+  scene.environmentIntensity = 0.41
+  scene.fog = new T.FogExp2(0xdce3d8, 0.013)
+  const { world, dome } = neighborhood()
+  const light = new T.DirectionalLight(0xffecd0, 1.97)
+  light.castShadow = true
+  Object.assign(light.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 2, far: 100 })
+  light.shadow.mapSize.set(1536, 1536)
+  light.shadow.bias = -0.00037
+  light.shadow.normalBias = 0.027
+  light.shadow.autoUpdate = false
+  const vehicle = createRideOnModel(),
+    car = new T.Group()
+  vehicle.root.traverse((o) => {
+    o.castShadow = false
+  })
+  car.add(vehicle.root)
+  for (const wheel of [null, ...vehicle.wheels]) {
+    const pad = new T.Mesh(
+      new T.PlaneGeometry(wheel ? 0.27 : 1.36, wheel ? 0.32 : 1.77),
+      new T.MeshBasicMaterial({
+        map: contact,
+        transparent: true,
+        depthWrite: false,
+        opacity: wheel ? 0.82 : 0.68,
+      }),
+    )
+    pad.position.set((wheel?.position.x ?? 0) * 0.096, 0.003, (wheel?.position.z ?? 0) * 0.1)
+    pad.rotation.x = -pi / 2
+    car.add(pad)
+  }
+  const police = patrol()
+  scene.add(car, world, police.body, light, light.target, new T.HemisphereLight(0xfffcf2, 0x95947e, 1.05))
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let yaw = 0,
+    swing = 0,
+    departure = 0
+  function render(c: Ride, dt: number, force: boolean) {
+    if (force || Math.hypot(light.target.position.x - c.x, light.target.position.z - c.z) > 8) {
+      light.target.position.set(c.x, 0, c.z)
+      light.position.set(c.x + 19, 32, c.z + 14)
+      light.shadow.needsUpdate = true
+    }
+    const turf = surface(c.x, c.z).includes('yard')
+    const rumble = turf ? Math.sin(c.travel * 11) * 0.007 : 0
+    car.position.set(c.x, 0.012 + rumble, c.z)
+    car.rotation.y = c.yaw
+    vehicle.root.rotation.z = (-c.steer * 0.023 * c.speed) / topSpeed
+    vehicle.steering.rotation.order = 'XYZ'
+    vehicle.steering.rotation.y = c.steer * 1.45
+    for (const wheel of vehicle.wheels) {
+      wheel.rotation.order = 'YXZ'
+      wheel.rotation.x = c.travel / 0.13786
+      if (vehicle.knuckles.includes(wheel)) wheel.rotation.y = c.steer
+    }
+    police.body.visible = c.warning === 'street'
+    if (police.body.visible) {
+      const s = Math.sign(c.x),
+        elapsed = grace - c.remaining
+      police.body.position.set(
+        s * Math.max(Math.abs(c.x) + 4.23, 45 - elapsed * 2.47),
+        0.014,
+        14.63 + s * 1.629,
+      )
+      police.body.rotation.y = (-s * pi) / 2
+      police.lamps.forEach((m, i) => {
+        m.color.setHex((Math.floor(elapsed * 2.8) + i) % 2 ? (i ? 0x287dff : 0xff0c23) : 0x182539)
+      })
+    }
+    if (force) {
+      yaw = c.yaw
+      swing = 0
+      departure = 0
+    }
+    if (Math.abs(c.speed) > 0.001 || departure > 0 || swing !== 0)
+      departure = reduceMotion ? 1 : Math.min(1, departure + dt * 1.2)
+    yaw += (c.yaw - yaw) * (1 - Math.exp(-dt * 6.2))
+    const angle = yaw + swing
+    const x = Math.sin(angle),
+      z = Math.cos(angle)
+    const aspect = innerWidth / innerHeight
+    camera.aspect = aspect
+    camera.fov = aspect < 0.8 ? 66 : aspect > 1.9 ? 54 : 58
+    camera.updateProjectionMatrix()
+    const length = aspect < 0.8 ? 3.02 : 2.45
+    let distance = length
+    // Shorten the boom before it would enter a fence, a tree or a house.
+    for (let d = 0.45; d < length; d += 0.094) {
+      if (
+        obstacles.some(
+          (b) => b.kind !== 'bed' && b.kind !== 'post' && hits(c.x - x * d, c.z - z * d, b, 0.135),
+        )
+      ) {
+        distance = Math.max(0.47, d - 0.145)
+        break
+      }
+    }
+    const lift = 1 - distance / length
+    camera.position.set(c.x - x * distance, (aspect < 0.8 ? 1.31 : 1.155) + lift * 1.02, c.z - z * distance)
+    camera.lookAt(c.x + x * 0.651, 0.412, c.z + z * 0.651)
+    // Start at the curb, with the truck in its driveway. Arc behind it on takeoff.
+    if (departure < 1) {
+      const blend = departure * departure * (3 - 2 * departure)
+      const look = camera.getWorldDirection(new T.Vector3()).multiplyScalar(2.95).add(camera.position)
+      const startX = aspect < 1 ? 1.34 : 7.69,
+        startZ = aspect < 1 ? 9.6 : 10.79
+      const startAngle = Math.atan2(startX, startZ - spawn.z)
+      const arc = T.MathUtils.lerp(startAngle, pi + angle, blend)
+      const arm = T.MathUtils.lerp(Math.hypot(startX, startZ - spawn.z), distance, blend)
+      camera.position.set(
+        c.x + Math.sin(arc) * arm,
+        T.MathUtils.lerp(1.59, camera.position.y, blend) + 0.75 * Math.sin(pi * blend),
+        c.z + Math.cos(arc) * arm,
+      )
+      camera.lookAt(new T.Vector3(aspect < 1 ? 0.21 : 2.89, 1.37, -0.216).lerp(look, blend))
+    }
+    dome.position.copy(camera.position)
+  }
+  return {
+    scene,
+    camera,
+    render,
+    orbit: (delta: number) => {
+      swing += delta
+    },
+    follow: (dt: number) => {
+      swing *= Math.exp(-dt * 3.7)
+    },
+  }
+}
+
+export function mapDraw(ctx: CanvasRenderingContext2D, c: Ride) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0)
+  ctx.clearRect(0, 0, 160, 112)
+  ctx.fillStyle = '#769b69'
+  ctx.fillRect(0, 0, 160, 112)
+  const px = (x: number) => 80 + (c.x - x) * 2.88,
+    py = (z: number) => 61 + (c.z - z) * 2.88
+  const rect = (x1: number, z1: number, x2: number, z2: number, color: string) => {
+    ctx.fillStyle = color
+    ctx.fillRect(px(x2), py(z2), (x2 - x1) * 2.88, (z2 - z1) * 2.88)
+  }
+  rect(-82, -31, 82, street.near - street.walk, '#ad8062')
+  rect(-82, street.far + street.walk, 82, 40, '#ad8062')
+  rect(home.left, home.back, home.right, street.near, '#79aa6d')
+  for (const h of houses) rect(h.x - 2.66, Math.min(h.z, 14), h.x + 2.66, Math.max(h.z, 14), '#e0daca')
+  rect(-82, street.near - street.walk, 82, street.far + street.walk, '#d0cfc5')
+  rect(-82, street.near, 82, street.far, '#535b66')
+  for (const b of obstacles) {
+    if (b.kind === 'tree') {
+      ctx.beginPath()
+      ctx.arc(px(b.x), py(b.z), 3.8, 0, 2 * pi)
+      ctx.fillStyle = '#355c43'
+      ctx.fill()
+    } else if (b.kind === 'house' || b.kind === 'fence') {
+      rect(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, '#494444')
+    }
+  }
+  for (const s of [-1, 1])
+    rect(s * street.limit - 0.365, street.near - 1.9, s * street.limit + 0.365, street.far + 1.9, '#ff725c')
+  ctx.lineWidth = 1.8
+  ctx.strokeStyle = '#fff'
+  ctx.strokeRect(px(spawn.x) - 4, py(spawn.z) - 4, 8, 8)
+  ctx.save()
+  ctx.translate(80, 61)
+  ctx.rotate(-c.yaw)
+  ctx.beginPath()
+  ctx.moveTo(0, -8)
+  ctx.lineTo(6, 6)
+  ctx.lineTo(0, 4)
+  ctx.lineTo(-6, 6)
+  ctx.closePath()
+  ctx.fillStyle = '#e51332'
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
+}
+
+export function createDrive(
+  renderer: T.WebGPURenderer,
+  environment: T.Texture | null,
+  shadow: T.Texture,
+  exit: () => void,
+) {
+  const page = el('drive-view'),
+    status = el('warning'),
+    count = el('remaining'),
+    location = el('zone')
+  const ctx = (el('drive-map') as HTMLCanvasElement).getContext('2d')!
+  const state = freshRide()
+  // On slower devices reduce only the driving buffer, leaving the DOM HUD crisp.
+  let slowSeconds = 0
+  function quality(dt: number) {
+    if (dt <= 0 || paused || document.hidden) return
+    slowSeconds = dt > 1 / 24 ? slowSeconds + dt : Math.max(0, slowSeconds - 2 * dt)
+    const ratio = renderer.getPixelRatio()
+    if (slowSeconds > 1.5 && ratio > 0.76) {
+      renderer.setPixelRatio(Math.max(0.75, ratio * 0.75))
+      slowSeconds = 0
+    }
+  }
+  const held = new Set<string>()
+  const bindings: Record<string, string> = {
+    KeyW: 'forward',
+    ArrowUp: 'forward',
+    KeyS: 'reverse',
+    ArrowDown: 'reverse',
+    KeyA: 'left',
+    ArrowLeft: 'left',
+    KeyD: 'right',
+    ArrowRight: 'right',
+    Space: 'brake',
+  }
+  const buttons = [...page.querySelectorAll<HTMLButtonElement>('[data-command]')]
+  const fingers = new Map<number, string>()
+  const down = (key: string) =>
+    [...held].some((code) => bindings[code] === key) || [...fingers.values()].includes(key)
+  let course: ReturnType<typeof createCourse> | undefined
+  let active = false,
+    paused = false,
+    last = 0,
+    idle = 0,
+    redraw = true,
+    force = true,
+    drag: number | undefined,
+    mouseX = 0
+  function clear() {
+    held.clear()
+    fingers.clear()
+    drag = undefined
+    redraw = true
+  }
+  function pause(value: boolean) {
+    clear()
+    paused = value
+    last = performance.now()
+    el('drive-pause').textContent = paused ? 'Resume' : 'Pause'
+    page.classList.toggle('paused', paused)
+  }
+  function reset() {
+    resetRide(state)
+    force = true
+    pause(false)
+  }
+  for (const button of buttons) {
+    button.onpointerdown = (e) => {
+      if (paused) return
+      e.preventDefault()
+      button.setPointerCapture(e.pointerId)
+      fingers.set(e.pointerId, button.dataset.command!)
+    }
+    button.onpointerup =
+      button.onlostpointercapture =
+      button.onpointercancel =
+        (e) => {
+          if (fingers.delete(e.pointerId)) redraw = true
+        }
+    button.oncontextmenu = (e) => e.preventDefault()
+  }
+  el('drive-reset').onclick = reset
+  el('drive-pause').onclick = () => pause(!paused)
+  el('drive-exit').onclick = exit
+  window.addEventListener('keydown', (e) => {
+    if (!active || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key === 'Escape') {
+      exit()
+      return
+    }
+    if (!e.repeat && e.code === 'KeyR') {
+      reset()
+      return
+    }
+    if (!e.repeat && e.code === 'KeyP') {
+      pause(!paused)
+      return
+    }
+    if (bindings[e.code]) {
+      e.preventDefault()
+      if (!paused) held.add(e.code)
+    }
+  })
+  window.addEventListener('keyup', (e) => {
+    if (held.delete(e.code)) redraw = true
+  })
+  window.addEventListener('blur', () => {
+    if (active) pause(true)
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (active && document.hidden) pause(true)
+  })
+  const canvas = renderer.domElement
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!active || paused) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = e.pointerId
+    mouseX = e.clientX
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!active || drag !== e.pointerId) return
+    course?.orbit((e.clientX - mouseX) * 0.009)
+    mouseX = e.clientX
+    redraw = true
+  })
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if (e.pointerId === drag) drag = undefined
+  })
+  function draw(time: number) {
+    if (!course) return
+    const dt = paused || force ? 0 : Math.max(0, Math.min((time - last) / 1000, 2))
+    last = time
+    if (
+      !redraw &&
+      (paused ||
+        (!force &&
+          !state.warning &&
+          !state.notice &&
+          !state.speed &&
+          !state.steer &&
+          !state.stopped &&
+          !held.size &&
+          !fingers.size &&
+          idle > 2.1))
+    )
+      return
+    idle =
+      redraw ||
+      state.speed ||
+      state.steer ||
+      drag !== undefined ||
+      held.size ||
+      fingers.size ||
+      state.notice ||
+      state.warning
+        ? 0
+        : idle + dt
+    quality(dt)
+    const old = state.resetCount
+    const throttle = Number(down('forward')) - Number(down('reverse'))
+    const steer = Number(down('left')) - Number(down('right'))
+    if (!paused) {
+      advance(state, { throttle, steer, brake: down('brake') }, dt)
+      if (!state.stopped && drag === undefined && Math.abs(state.speed) > 0.035) course.follow(dt)
+    }
+    if (old !== state.resetCount) force = true
+    for (const button of buttons) button.classList.toggle('pressed', down(button.dataset.command!))
+    course.render(state, dt, force)
+    force = redraw = false
+    renderer.render(course.scene, course.camera)
+    mapDraw(ctx, state)
+    location.textContent = surface(state.x, state.z)
+    el('mph').textContent = (Math.abs(state.speed) / 0.44704).toFixed(1)
+    el('gear').textContent = state.speed < 0 ? 'R' : state.speed > 0 ? 'D' : 'N'
+    const cause = state.warning
+    const warning = paused
+      ? 'Drive paused'
+      : cause === 'yard'
+        ? 'Neighbors are getting mad!'
+        : cause === 'street'
+          ? 'Police are coming!'
+          : state.notice > 0
+            ? 'Back on the driveway'
+            : ''
+    status.hidden = !warning
+    status.classList.toggle('danger', !!cause && !paused)
+    status.classList.toggle('police', cause === 'street' && !paused)
+    el('alert-title').textContent = warning
+    el('advice').textContent = paused
+      ? 'Press Resume to continue'
+      : cause === 'yard'
+        ? 'Leave the neighbor’s yard'
+        : cause === 'street'
+          ? 'Turn back toward home'
+          : state.stopped
+            ? 'Release the controls to drive again'
+            : 'Ready to drive'
+    count.hidden = paused || !cause
+    count.textContent = String(Math.max(1, Math.ceil(state.remaining - 1e-7)))
+  }
+  return {
+    get active() {
+      return active
+    },
+    open() {
+      course ??= createCourse(environment, shadow)
+      active = true
+      page.hidden = false
+      document.body.classList.add('driving')
+      Object.assign(state, freshRide())
+      force = true
+      slowSeconds = 0
+      pause(false)
+      el('drive-exit').focus({ preventScroll: true })
+    },
+    close() {
+      active = false
+      clear()
+      page.hidden = true
+      document.body.classList.remove('driving')
+    },
+    resize() {
+      redraw = true
+    },
+    draw,
+  }
+}

@@ -514,5 +514,66 @@ i {
     width: 150px;
   }
 }
-#backend{letter-spacing:0;white-space:nowrap;border:1px solid #9097a575;border-radius:6px;padding:3px 6px;margin-left:4px;font-size:11px}
-@media(max-width:800px){#backend{display:table;margin:3px 0 0;font-size:10px;padding:1px 4px}}
+#backend {
+  letter-spacing: 0;
+  white-space: nowrap;
+  border: 1px solid #9097a575;
+  border-radius: 6px;
+  padding: 3px 6px;
+  margin-left: 4px;
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  #backend {
+    display: table;
+    margin: 3px 0 0;
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+}
+.workshop :is(.brand, .label) {
+  color: #fff;
+  text-shadow: 0 1px 5px #10131ca1;
+}
+.workshop .label small {
+  color: #eee;
+}
+.workshop .brand svg {
+  fill: #ff4153;
+}
+.workshop #backend {
+  border-color: #ffffff6d;
+  background: #1b233544;
+}
+body.workshop:not(.presenting):not(.in-garage) #stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#10192185, transparent 18%, transparent 81%, #12182787);
+}
+@media (max-width: 420px) {
+  header .brand {
+    font-size: 15px;
+    gap: 5px;
+  }
+  header .brand svg {
+    width: 22px;
+  }
+  header #actions #upgrade {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 365px) {
+  header .brand {
+    font-size: 13px;
+    gap: 3px;
+  }
+  header .brand svg {
+    width: 17px;
+  }
+  header #actions #upgrade svg {
+    display: none;
+  }
+}

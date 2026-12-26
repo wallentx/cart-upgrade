@@ -1,0 +1,384 @@
+#drive {
+  padding-inline: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  background: #20242c;
+  color: white;
+  border-radius: 22px;
+  text-decoration: none;
+  font-weight: 680;
+  font-size: 14px;
+}
+#drive:hover {
+  background: #c61729;
+}
+body.driving :is(header, footer, #inspection, #selection, #cover, #legend) {
+  display: none !important;
+}
+body.driving #stage:after {
+  display: none;
+}
+body.driving #stage {
+  cursor: grab;
+}
+#drive-view {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  --pad: clamp(14px, 2.8vw, 37px);
+  color: white;
+  background: linear-gradient(#1019264f, transparent 22%, transparent 76%, #1418245c);
+}
+.drive-top,
+.drive-controls {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.drive-top {
+  top: max(19px, env(safe-area-inset-top));
+}
+.drive-top button,
+#keys,
+#speedometer,
+.mini,
+#warning,
+.drive-controls button {
+  backdrop-filter: blur(10px);
+  background: #151b28d9;
+  border: 1px solid #ffffff32;
+  box-shadow: 0 4px 12px #0001;
+}
+.drive-top button:hover {
+  background: #292f39;
+}
+#speedometer {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px 0 7px;
+  height: 42px;
+  margin-right: auto;
+}
+#speedometer strong {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+#gear {
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  background: #d12b39;
+  font-size: 13px;
+}
+.mini {
+  position: absolute;
+  top: 79px;
+  right: var(--pad);
+  text-align: center;
+  border-radius: 16px;
+  padding: 5px;
+  overflow: hidden;
+}
+#drive-map {
+  width: 160px;
+  height: 112px;
+  border-radius: 11px;
+  position: static;
+  display: block;
+}
+#zone {
+  font-size: 12px;
+  display: block;
+  margin: 6px auto 2px;
+}
+#warning {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 20px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 94vw;
+}
+#warning.danger {
+  background: #a61f2afa;
+  border-color: #ff8494;
+}
+#warning.police {
+  background: #233e8ff2;
+  border-left: 6px solid #ff213d;
+  border-right: 6px solid #3380ff;
+}
+#warning strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+#advice {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+#remaining {
+  font-size: 30px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 3px solid #ffffffb0;
+  border-radius: 50%;
+}
+#keys {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  border-radius: 30px;
+  padding: 10px 18px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.drive-controls {
+  bottom: max(env(safe-area-inset-bottom), 25px);
+  justify-content: space-between;
+}
+.drive-controls > div {
+  display: flex;
+  gap: 9px;
+  align-items: end;
+}
+.drive-controls button {
+  width: 67px;
+  height: 67px;
+  font-size: 33px;
+  border-radius: 22px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.drive-controls button.pressed {
+  background: #fff;
+  color: #202531;
+  transform: scale(0.96);
+}
+.drive-controls [data-command='brake'] {
+  font-size: 13px;
+  height: 52px;
+}
+.drive-controls [data-command='forward'] {
+  background: #d42139;
+  height: 89px;
+}
+@media (max-width: 1180px) {
+  nav button {
+    padding: 0 10px;
+  }
+  #drive {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 1020px) {
+  #keys {
+    bottom: 128px;
+    font-size: 12px;
+  }
+  #drive {
+    height: 36px;
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+@media (pointer: coarse) {
+  #keys {
+    display: none;
+  }
+}
+@media (max-width: 910px) {
+  nav svg {
+    display: none;
+  }
+  #drive {
+    padding: 0 9px;
+  }
+  .drive-top {
+    gap: 5px;
+  }
+  .drive-top button {
+    padding: 0 11px;
+    height: 35px;
+    font-size: 12px;
+  }
+  #speedometer {
+    height: 35px;
+    padding-right: 10px;
+    font-size: 10px;
+    gap: 5px;
+  }
+  #gear {
+    width: 21px;
+    height: 21px;
+    font-size: 10px;
+  }
+  #speedometer strong {
+    font-size: 17px;
+  }
+  #drive-map {
+    width: 112px;
+    height: 78px;
+  }
+  .mini {
+    top: 68px;
+  }
+  #zone {
+    font-size: 10px;
+  }
+  .drive-controls button {
+    width: 57px;
+    height: 64px;
+    border-radius: 18px;
+  }
+  .drive-controls > div {
+    gap: 5px;
+  }
+  #warning {
+    top: 72px;
+  }
+  #warning strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 620px) {
+  #drive {
+    font-size: 12px;
+  }
+  #warning {
+    top: 188px;
+    max-width: 94vw;
+  }
+  .drive-top {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  #keys {
+    font-size: 11px;
+    bottom: 133px;
+  }
+  .drive-controls button {
+    width: clamp(45px, 14vw, 66px);
+  }
+  .drive-controls [data-command='brake'] {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  nav button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .drive-top button {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  #speedometer {
+    font-size: 0;
+  }
+  #keys {
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) {
+  #drive {
+    height: 30px;
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .drive-top {
+    top: 8px;
+  }
+  #drive-map {
+    width: 93px;
+    height: 65px;
+  }
+  .mini {
+    top: 51px;
+  }
+  #warning {
+    top: 48px;
+    padding: 8px 11px;
+  }
+  #keys {
+    display: none;
+  }
+  .drive-controls {
+    bottom: 11px;
+  }
+  .drive-controls [data-command='forward'] {
+    height: 72px;
+  }
+}
+@media (min-width: 1151px) and (max-width: 1340px) {
+  header {
+    grid-template-columns: 1fr auto auto;
+    gap: 14px;
+  }
+  nav button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 1020px) and (min-width: 801px) {
+  header {
+    grid-template-columns: 1fr auto auto;
+    gap: 9px;
+  }
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 800px) and (orientation: portrait), (max-width: 690px) {
+  nav button {
+    padding-inline: 6px;
+  }
+  nav {
+    max-width: 480px;
+    width: 100%;
+  }
+}
+@media (max-width: 410px) {
+  nav button,
+  #drive {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 770px) and (max-height: 520px) {
+  .brand {
+    font-size: 14px;
+  }
+  .brand svg {
+    width: 16px;
+  }
+  #actions #upgrade svg {
+    display: none;
+  }
+  #actions #upgrade {
+    padding-inline: 7px;
+  }
+}

@@ -31,6 +31,13 @@
             <path d="M12 2 2 18l10 4 10-4zM2 18l10-5 10 5M12 2v11m0 9v-9M2 18 12 2l10 16" /></svg
           >Wireframe
         </button>
+        <a id="drive" href="?drive=1" title="Drive the truck"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <circle cx="12" cy="12" r="2.1" />
+            <path d="M3 10h7m4 0h7M12 14v7M3 12l6 2 1 6.5M21 12l-6 2-1 6.5" /></svg
+          >Drive</a
+        >
       </nav>
       <div id="actions">
         <a id="upgrade" href="?garage=1"
@@ -109,6 +116,39 @@
       /></label>
     </footer>
 
+    <section id="drive-view" hidden aria-label="Drive">
+      <div class="drive-top">
+        <button id="drive-exit" title="Return to the viewer (Esc)">← Back</button>
+        <div id="speedometer"><b id="gear">N</b><strong id="mph">0.0</strong> MPH</div>
+        <button id="drive-reset" title="Return to driveway (R)">Respawn</button>
+        <button id="drive-pause" title="Pause or resume (P)">Pause</button>
+      </div>
+      <div class="mini">
+        <canvas
+          width="320"
+          height="224"
+          id="drive-map"
+          aria-label="Map. Green is home, orange is a neighbor’s yard and red bars mark the street limits."
+        ></canvas
+        ><b id="zone">Driveway</b>
+      </div>
+      <div id="warning" role="status" hidden>
+        <b id="remaining"></b>
+        <div><strong id="alert-title"></strong><span id="advice"></span></div>
+      </div>
+      <div id="keys">WASD or arrows · Space to brake · Drag to look</div>
+      <div class="drive-controls">
+        <div>
+          <button data-command="left" aria-label="Steer left">←</button
+          ><button data-command="right" aria-label="Steer right">→</button>
+        </div>
+        <div>
+          <button data-command="brake" aria-label="Brake">Brake</button
+          ><button data-command="reverse" aria-label="Reverse">↓</button
+          ><button data-command="forward" aria-label="Forward">↑</button>
+        </div>
+      </div>
+    </section>
     <section id="garage" aria-label="Upgrade garage" hidden>
       <div class="garage-top">
         <button id="garage-back"><span aria-hidden="true">←</span> Back</button>

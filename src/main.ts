@@ -1,3 +1,5 @@
+import { createDrive } from './world/drive.ts'
+import { createWorkshop } from './world/workshop.ts'
 import { createGarage } from './upgrade/garage.ts'
 import type { Pack } from './upgrade/scenario.ts'
 import { createPlayer } from './upgrade/player.ts'
@@ -44,7 +46,9 @@ async function init() {
   controls.maxDistance = 7
   controls.autoRotateSpeed = 1.36
   const model = createRideOnModel()
-  scene.add(model.root)
+  const workshop = createWorkshop()
+  const underside = new T.Color(0xced5dc)
+  scene.add(model.root, workshop.room)
   const environment = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(environment, 0.04).texture
@@ -63,14 +67,6 @@ async function init() {
   const rim = new T.DirectionalLight(0xe2eeff, 1.4)
   rim.position.set(3, 2, -4)
   scene.add(sun, rim, new T.HemisphereLight(0xffffff, 0xa5a1ac, 0.74))
-  const floor = new T.Mesh(
-    new T.PlaneGeometry(4, 4),
-    new T.ShadowMaterial({ opacity: 0.082, depthWrite: false }),
-  )
-  floor.rotation.x = -Math.PI / 2
-  floor.position.y = -0.002
-  floor.receiveShadow = true
-  scene.add(floor)
   // Contact shadows stay anchored to each wheel during assembly inspection.
   const tex = document.createElement('canvas')
   tex.width = tex.height = 128
@@ -267,6 +263,7 @@ async function init() {
     el('selection').querySelector('span')!.textContent = selected?.name ?? ''
     el('lights').hidden = mode !== 'model'
     document.body.classList.toggle('wire', mode === 'wire')
+    document.body.classList.toggle('workshop', mode !== 'wire')
     for (const b of buttons('mode')) setPressed(b, b.dataset.mode === mode)
     renderer.shadowMap.enabled = mode === 'model'
     sun.shadow.needsUpdate = mode === 'model'
@@ -295,10 +292,10 @@ async function init() {
     invalidate()
   }
   function resetView() {
-    camera.fov = 26
+    camera.fov = 43
     camera.updateProjectionMatrix()
     controls.target.set(0, 0.29 + 0.096 * amount, 0)
-    camera.position.set(0.82, 0.46, 1).add(controls.target)
+    camera.position.set(0.72, 0.24, 1).add(controls.target)
     reposition(fit())
   }
   function changeSpread() {
@@ -358,6 +355,7 @@ async function init() {
   canvas.addEventListener('pointerdown', (e) => down.set(e.clientX, e.clientY))
   canvas.addEventListener('pointerup', (e) => {
     if (
+      !controls.enabled ||
       player.active ||
       mode === 'wire' ||
       e.button !== 0 ||
@@ -497,7 +495,7 @@ async function init() {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
   }
 
-  type View = 'model' | 'garage' | 'film'
+  type View = 'model' | 'garage' | 'film' | 'drive'
   const initialTitle = document.title
   let current: View = 'model'
   let chosen: Pack = new URLSearchParams(location.search).get('pack') === '13882' ? '13882' : '80042'
@@ -507,16 +505,17 @@ async function init() {
     if (offline) {
       url.hash = view
     } else {
-      for (const key of ['pack', 'upgrade', 'garage']) url.searchParams.delete(key)
-      if (view !== 'model') url.searchParams.set(view === 'garage' ? 'garage' : 'upgrade', '1')
-      if (view !== 'model' && chosen === '13882') url.searchParams.set('pack', chosen)
+      for (const key of ['pack', 'upgrade', 'garage', 'drive']) url.searchParams.delete(key)
+      if (view !== 'model') url.searchParams.set(view === 'film' ? 'upgrade' : view, '1')
+      if ((view === 'film' || view === 'garage') && chosen === '13882') url.searchParams.set('pack', chosen)
     }
     return url
   }
   function viewFromAddress(): View {
     const query = new URLSearchParams(location.search)
-    if (offline && ['#model', '#garage', '#film'].includes(location.hash))
+    if (offline && ['#model', '#garage', '#film', '#drive'].includes(location.hash))
       return location.hash.slice(1) as View
+    if (query.get('drive') === '1') return 'drive'
     return query.get('upgrade') === '1' ? 'film' : query.get('garage') === '1' ? 'garage' : 'model'
   }
   function choosePack(pack: Pack) {
@@ -525,29 +524,35 @@ async function init() {
   }
   const garage = createGarage(renderer, scene.environment, shadowMap, choosePack)
   const player = createPlayer(renderer, scene.environment, shadowMap, back, choosePack)
+  const drive = createDrive(renderer, scene.environment, shadowMap, back)
   function show(view: View) {
+    const prior = current
     if (current === view) return
     if (player.active) player.close()
     if (garage.active) garage.close()
+    if (drive.active) drive.close()
     current = view
     controls.enabled = current === 'model'
-    renderer.shadowMap.enabled = controls.enabled && mode === 'model'
+    renderer.shadowMap.enabled = current === 'drive' || (controls.enabled && mode === 'model')
     sun.shadow.needsUpdate = true
     document.title =
-      view === 'garage'
-        ? 'Upgrade Garage · Cart Upgrade'
-        : view === 'film'
-          ? '24V conversion · Cart Upgrade'
-          : initialTitle
+      view === 'drive'
+        ? 'Drive · Cart Upgrade'
+        : view === 'garage'
+          ? 'Upgrade Garage · Cart Upgrade'
+          : view === 'film'
+            ? '24V conversion · Cart Upgrade'
+            : initialTitle
     resize(false)
-    if (view === 'film') player.start(chosen, garage.order)
+    if (view === 'drive') drive.open()
+    else if (view === 'film') player.start(chosen, garage.order)
     else if (view === 'garage') {
       garage.open(chosen)
       el('watch').focus({ preventScroll: true })
     } else {
       last = performance.now()
       invalidate()
-      el('upgrade').focus({ preventScroll: true })
+      el(prior === 'drive' ? 'drive' : 'upgrade').focus({ preventScroll: true })
     }
   }
   function back() {
@@ -567,6 +572,7 @@ async function init() {
       show(view)
     }
   }
+  navigate('drive', 'drive')
   navigate('upgrade', 'garage')
   navigate('watch', 'film')
   el('garage-back').onclick = back
@@ -590,12 +596,13 @@ async function init() {
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(
       Math.min(
-        Math.max(devicePixelRatio, mode === 'wire' ? 1.58 : 1),
-        2,
+        Math.max(devicePixelRatio, mode === 'wire' && current === 'model' ? 1.58 : 1),
+        current === 'drive' ? 1.5 : 2,
         Math.sqrt(3700000 / (innerWidth * innerHeight)),
       ),
     )
     renderer.setSize(innerWidth, innerHeight, false)
+    if (drive.active) drive.resize()
     if (fitView && current === 'model') {
       if (preset === 'power' && system === 'Power') frameRoute()
       else reposition(fit())
@@ -609,6 +616,10 @@ async function init() {
   showParts()
   function animate(time: number) {
     requestAnimationFrame(animate)
+    if (drive.active) {
+      drive.draw(time)
+      return
+    }
     if (garage.active) {
       garage.draw(time)
       return
@@ -622,7 +633,8 @@ async function init() {
     if (!dirty) return
     dirty = false
     const floorVisible = mode === 'model' && camera.position.y > 0
-    floor.visible = floorVisible
+    workshop.update(camera, mode === 'wire')
+    scene.background = mode === 'wire' || workshop.room.visible ? null : underside
     for (const { shadow, wheel } of contacts) {
       shadow.visible = floorVisible
       if (wheel) {
