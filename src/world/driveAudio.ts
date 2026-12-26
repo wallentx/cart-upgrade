@@ -1,30 +1,39 @@
 import { bikeSpeed, grace, topSpeed, upgrade, type DriveEvents, type Ride } from './driving.ts'
+import { tireRadius } from './terrain.ts'
 import { surface } from './plan.ts'
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 const maxSpeed = { stock: topSpeed, '24v': upgrade.speed, ebike: bikeSpeed }
 
-// The motor follows the driven axle. Road noise follows travel, so locking
-// or spinning the rear tires changes the two independently.
+// The front tires follow road speed. Keep the driven tire rhythm audible
+// during wheelspin, even when the chassis is barely moving.
+function treadRate(speed: number) {
+  // 26 lugs around a wheel, 40 knocks per second in the recorded loop.
+  // Compress the highest rates so the tire stays percussive at arcade speed.
+  const rate = (26 * speed) / (2 * Math.PI * tireRadius * 40)
+  return rate <= 1 ? Math.max(0.28, rate) : 1 + 0.84 * (1 - Math.exp(-0.83 * (rate - 1)))
+}
 export function soundLevels(car: Ride, pedal: boolean) {
   const road = Math.hypot(car.speed, car.slip)
-  const rpm = clamp(Math.abs(car.rearSpeed) / maxSpeed[car.motor])
-  const load = pedal && !car.stopped
+  const axle = Math.abs(car.rearSpeed)
+  const rpm = clamp(axle / maxSpeed[car.motor])
   const grass = surface(car.x, car.z).includes('yard')
   const bike = car.motor === 'ebike'
-  const power = clamp(rpm * 6) * (load ? 1 : 0.22)
+  const power = clamp(rpm * 6) * (pedal && !car.stopped ? 1 : 0.22)
   const pace = clamp(road / bikeSpeed)
-  const roll = clamp(road * 0.8)
-  const skid = clamp(car.skid * 1.3) * clamp(road * 3)
+  const skid = clamp(car.skid * 1.3) * clamp(Math.max(road, axle) * 3)
+  const hard = grass ? 0.26 : 1
   return {
-    whine: power * (bike ? 0.51 : 0.31),
-    torque: power * (bike ? 0.135 : 0.035),
-    pitch: bike ? 0.34 + 0.71 * rpm + 0.37 * pace : 0.32 + rpm * (car.motor === '24v' ? 0.72 : 0.47),
-    rattle: power * (bike ? 0.07 : 0.235),
-    rolling: roll * (grass ? 0.17 : 0.056) + pace * 0.04,
-    cutoff: grass ? 560 : 900 + road * 76,
-    squeal: skid * (grass ? 0.064 : 0.29),
-    scrape: skid * (grass ? 0.089 : 0.066),
+    hum: power * (bike ? 0.125 : 0.093),
+    tone: power * (bike ? 0.042 : 0.032),
+    pitch: bike ? 0.37 + 0.38 * rpm + 0.25 * pace : 0.35 + rpm * (car.motor === '24v' ? 0.41 : 0.27),
+    frontTread: clamp(road * 1.8) * hard * 0.16,
+    rearTread: clamp(axle * 1.8) * hard * (0.18 + 0.045 * skid),
+    frontRate: treadRate(road),
+    rearRate: treadRate(axle),
+    scrape: skid * (grass ? 0.095 : 0.19),
+    rolling: clamp(road * 0.8) * (grass ? 0.135 : 0.035) + pace * 0.016,
+    cutoff: grass ? 620 : 980 + road * 42,
     siren: car.warning === 'street' ? 0.022 + 0.056 * clamp(1 - car.remaining / grace) : 0,
   }
 }
@@ -65,11 +74,11 @@ export function createDriveMixer(ctx: BaseAudioContext) {
   hiss.loop = true
   hiss.connect(filter).connect(road)
   hiss.start()
-  const torque = channel()
+  const tone = channel()
   const rotor = ctx.createOscillator()
-  rotor.type = 'triangle'
+  rotor.type = 'sine'
   rotor.frequency.value = 70
-  rotor.connect(torque)
+  rotor.connect(tone)
   rotor.start()
   const siren = channel()
   const wail = ctx.createOscillator()
@@ -77,7 +86,7 @@ export function createDriveMixer(ctx: BaseAudioContext) {
   wail.start()
 
   let audio: AudioBuffer | undefined
-  function loop(buffer: AudioBuffer, start: number) {
+  function loop(buffer: AudioBuffer, start: number, offset = 0) {
     const source = ctx.createBufferSource()
     const gain = channel()
     source.buffer = buffer
@@ -85,19 +94,20 @@ export function createDriveMixer(ctx: BaseAudioContext) {
     source.loopStart = start
     source.loopEnd = start + 2
     source.connect(gain)
-    source.start(ctx.currentTime, start)
+    source.start(ctx.currentTime, start + offset)
     return (level: number, rate: number) => {
       smooth(gain.gain, level)
       smooth(source.playbackRate, rate, 0.065)
     }
   }
   let motor: ReturnType<typeof loop> | undefined
-  let gears: typeof motor, tires: typeof motor
+  let front: typeof motor, rear: typeof motor, scrape: typeof motor
   function load(buffer: AudioBuffer) {
     audio = buffer
     motor = loop(buffer, 0)
-    gears = loop(buffer, 2)
-    tires = loop(buffer, 4)
+    front = loop(buffer, 2)
+    rear = loop(buffer, 2, 0.659)
+    scrape = loop(buffer, 4)
   }
   function shot(which: Shot, level: number, rate: number) {
     if (!audio) return
@@ -142,13 +152,14 @@ export function createDriveMixer(ctx: BaseAudioContext) {
   function update(car: Ride, pedal: boolean, events: DriveEvents) {
     const t = ctx.currentTime
     const levels = soundLevels(car, pedal)
-    smooth(rotor.frequency, 58 + levels.pitch * 134, 0.075)
-    smooth(torque.gain, levels.torque)
-    motor?.(levels.whine, levels.pitch)
-    gears?.(levels.rattle, 0.54 + levels.pitch * 0.69)
-    tires?.(levels.squeal, 0.52 + clamp(Math.abs(car.slip) / 9) * 0.2 + 0.12 * car.skid)
-    smooth(road.gain, levels.rolling + levels.scrape)
-    smooth(filter.frequency, levels.cutoff + car.skid * 2100)
+    smooth(rotor.frequency, 42 + levels.pitch * 115, 0.09)
+    smooth(tone.gain, levels.tone)
+    motor?.(levels.hum, levels.pitch)
+    front?.(levels.frontTread, levels.frontRate)
+    rear?.(levels.rearTread, levels.rearRate)
+    scrape?.(levels.scrape, 1.09 + car.skid * 0.46)
+    smooth(road.gain, levels.rolling + levels.scrape * 0.22)
+    smooth(filter.frequency, levels.cutoff + car.skid * 680)
     smooth(siren.gain, levels.siren, 0.11)
     if (levels.siren) smooth(wail.frequency, 780 + 298 * Math.sin((grace - car.remaining) * 6.4))
     const tick = car.warning === 'yard' ? Math.ceil(car.remaining) : 0

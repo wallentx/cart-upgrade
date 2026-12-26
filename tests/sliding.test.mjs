@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Scene } from 'three'
 import { advance, bikeSpeed, freshRide, resetRide, shift } from '../src/world/driving.ts'
+import { tireRadius } from '../src/world/terrain.ts'
 import { street } from '../src/world/plan.ts'
 import { createSkids } from '../src/world/skids.ts'
 
@@ -18,11 +19,16 @@ const gas = { pedal: true, steer: 0 },
 test('arcade launch spins the driven axle, hooks up, then skids on lift-off', () => {
   const c = launch()
   advance(c, gas, 0.1)
-  assert.ok(c.rearSpeed > c.speed * 2 && c.rearTravel > c.travel)
+  assert.equal(c.rearSpeed, bikeSpeed)
+  assert.ok(c.rearSpeed > c.speed * 5 && c.rearTravel > c.travel)
   assert.ok(c.skid > 0.9)
   advance(c, gas, 0.2)
-  assert.ok(c.speed > 22 * 0.44704 && c.speed < bikeSpeed)
+  assert.ok(c.speed > 8 * 0.44704 && c.speed < 14 * 0.44704)
   advance(c, gas, 0.3)
+  assert.ok(c.skid > 0.9 && c.rearSpeed - c.speed > 5)
+  const extraRotations = (c.rearTravel - c.travel) / (2 * Math.PI * tireRadius)
+  assert.ok(extraRotations > 6, 'rear tires still spinning well ahead of the truck')
+  advance(c, gas, 0.55)
   assert.equal(c.speed, bikeSpeed)
   assert.equal(c.skid, 0)
   advance(c, release, 0.15)
@@ -38,7 +44,8 @@ test('arcade launch spins the driven axle, hooks up, then skids on lift-off', ()
 test('a hard turn carries momentum sideways and countersteering catches it in either direction', () => {
   for (const steer of [-1, 1]) {
     const c = launch()
-    advance(c, gas, 0.6)
+    advance(c, gas, 1.15)
+    assert.equal(c.speed, bikeSpeed)
     const start = { ...c }
     advance(c, { pedal: true, steer }, 0.3)
     assert.ok(c.slip * steer < -4)

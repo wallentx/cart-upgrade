@@ -134,10 +134,10 @@ function move(c: Ride, turn: number, dt: number) {
 // The steering changes the heading faster than smooth plastic tires can
 // redirect momentum. Rotate the excess into sideways travel in the new
 // chassis frame. This preserves speed until surface drag scrubs it away.
-function corner(c: Ride, powered: boolean, turf: number, dt: number) {
+function corner(c: Ride, powered: boolean, turf: number, wheelspin: number, dt: number) {
   const turn = (dt * c.speed * Math.tan(c.steer)) / wheelbase
   const speed = Math.hypot(c.speed, c.slip)
-  const grip = (powered ? 2.15 : 3.1) * (1 - 0.32 * turf)
+  const grip = (powered ? 2.15 : 3.1) * (1 - 0.32 * turf) * (1 - 0.45 * wheelspin)
   const available = grip * dt - speed * Math.abs(turn)
   const drift = (Math.sign(turn) * Math.max(0, -available)) / speed
   if (drift) {
@@ -188,7 +188,13 @@ function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   // Full torque immediately, then taper near the top end. Low and reverse
   // stay usable in the driveway.
   const torque = bike ? (c.reverse ? 0.2 : c.low ? 0.4 : 1 - 0.65 * (speed / bikeSpeed) ** 2) : 1
-  const accel = motor.acceleration * torque * (1 - 0.36 * turf)
+  // In high range the unloaded rear tires outrun the truck. They can
+  // transmit more torque and cornering force as road speed catches up.
+  const wheelspin =
+    bike && input.pedal && !c.low && !c.reverse
+      ? Math.min(1, Math.max(0, c.rearSpeed - c.speed) / (limit * 0.68))
+      : 0
+  const accel = motor.acceleration * torque * (1 - 0.36 * turf) * (1 - 0.7 * wheelspin)
   const pull = Math.max(0.32, accel + (c.reverse ? -gravity : gravity))
   const drag = bike || speed > upgrade.speed ? 4.4 + 0.48 * speed : 2.68
   const coast = Math.max(0.6, drag + 0.52 * turf - Math.sign(c.speed) * gravity)
@@ -199,7 +205,7 @@ function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   const travel = c.travel
   let impact = 0
   if (c.speed || c.slip) {
-    const turn = corner(c, input.pedal, turf, dt)
+    const turn = corner(c, input.pedal, turf, wheelspin, dt)
     impact = move(c, turn, dt)
   }
   // Small corrective contacts occur while the bumper is already resting on

@@ -36,9 +36,13 @@ if (serve) {
   )
   // A fresh page should not reuse the previous viewer from the browser cache.
   const version = createHash('sha256').update(js).update(css).digest('hex').slice(0, 12)
-  await writeFile(out + '/index.html', html.replace(/viewer\.(js|css)"/g, 'viewer.$1?v=' + version + '"'))
-  // Embed Drive effects and both narration options in the offline viewer.
   const effects = await readFile(out + '/media/drive.wav')
+  const soundVersion = createHash('sha256').update(effects).digest('hex').slice(0, 12)
+  const hosted = html
+    .replace(/viewer\.(js|css)"/g, 'viewer.$1?v=' + version + '"')
+    .replace('media/drive.wav', 'media/drive.wav?v=' + soundVersion)
+  await writeFile(out + '/index.html', hosted)
+  // Embed Drive effects and both narration options in the offline viewer.
   let standalone = html.replace('media/drive.wav', 'data:audio/wav;base64,' + effects.toString('base64'))
   for (const file of html.match(/media\/upgrade-\d+\.(mp3|txt)/g) ?? []) {
     const mime = file.endsWith('.mp3') ? 'audio/mpeg' : 'text/plain;charset=utf-8'
