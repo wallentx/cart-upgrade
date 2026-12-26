@@ -1,4 +1,5 @@
 import { elevation } from './terrain.ts'
+import { createSkids } from './skids.ts'
 import { createSuspension } from './suspension.ts'
 import { createPowertrain } from './powertrain.ts'
 import { mph, type Pack } from '../upgrade/scenario.ts'
@@ -13,6 +14,7 @@ import {
   shift,
   upgrade,
   bikeSpeed,
+  bikeMph,
   motors,
   type Motor,
   type Ride,
@@ -78,11 +80,14 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
   let seatHeight = 0
   function configure(motor: Motor, pack: Pack) {
     seatHeight = powertrain.select(motor, pack)
+    if (motor === 'ebike') departure = 1
   }
   const settle = createSuspension(car, body, vehicle, contact)
   const police = patrol()
   scene.add(car, world, police.body, light, light.target, new T.HemisphereLight(0xfffcf2, 0x95947e, 1.05))
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const skids = reduceMotion ? null : createSkids(scene, camera)
+  let effectsActive = false
   let yaw = 0,
     swing = 0,
     departure = 0
@@ -114,17 +119,21 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
     if (force) {
       yaw = c.yaw
       swing = 0
-      departure = 0
+      departure = c.motor === 'ebike' ? 1 : 0
     }
     if (Math.abs(c.speed) > 0.001 || departure > 0 || swing !== 0)
       departure = reduceMotion ? 1 : Math.min(1, departure + dt * 1.2)
-    yaw += (c.yaw - yaw) * (1 - Math.exp(-dt * 6.2))
+    // Keep the road ahead visible when the rear steps out.
+    const motion = Math.hypot(c.speed, c.slip)
+    const drift =
+      front || reduceMotion ? 0 : Math.atan2(c.slip * (c.reverse ? -1 : 1), Math.max(2, Math.abs(c.speed)))
+    yaw += (c.yaw + 0.5 * drift - yaw) * (1 - Math.exp(-dt * 6.2))
     const angle = yaw + swing + (front ? pi + 0.28 : 0)
     const x = Math.sin(angle),
       z = Math.cos(angle)
     const aspect = innerWidth / innerHeight
     camera.aspect = aspect
-    const rush = reduceMotion ? 0 : T.MathUtils.smoothstep(Math.abs(c.speed), upgrade.speed, bikeSpeed)
+    const rush = reduceMotion ? 0 : T.MathUtils.smoothstep(motion, upgrade.speed, bikeSpeed)
     camera.fov = (aspect < 0.8 ? 66 : aspect > 1.9 ? 54 : 58) + rush * 9
     camera.updateProjectionMatrix()
     const length = front ? (aspect < 0.8 ? 2.14 : 1.93) : (aspect < 0.8 ? 3.02 : 2.65) + rush * 0.6
@@ -162,6 +171,7 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
     }
     camera.position.y += ground.y + c.heave
     dome.position.copy(camera.position)
+    effectsActive = skids?.(c, dt, force) ?? false
   }
   return {
     scene,
@@ -169,7 +179,7 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
     render,
     configure,
     transitioning: (targetYaw: number) =>
-      (departure > 0 && departure < 1) || Math.abs(targetYaw - yaw) > 0.0001,
+      effectsActive || (departure > 0 && departure < 1) || Math.abs(targetYaw - yaw) > 0.0001,
     orbit: (delta: number) => {
       swing += delta
     },
@@ -341,6 +351,7 @@ export function createDrive(
     page.dataset.motor = motor
     for (const button of motorButtons)
       button.setAttribute('aria-pressed', String(button.dataset.motor === motor))
+    el('bike-spec').textContent = '72V · ' + bikeMph + ' MPH · Arcade'
     el('bike-spec').hidden = motor !== 'ebike'
     redraw = true
   }

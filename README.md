@@ -8,7 +8,7 @@ Start with the red SKY5510, rated at 2.8 mph. Rotate it, look through the body, 
 
 Choose **[Drive](https://wallentx.github.io/cart-upgrade/?drive=1)** to roll out of the driveway. Hold **W** or the on-screen pedal to drive. Release it to stop, then press **S** to switch between forward and reverse. Steer with **A/D**, change High/Low with **H**, and press **C** to see the driver.
 
-Press **U** to cycle through stock, the estimated 24V build, and a fictional 72V **[E-bike](https://wallentx.github.io/cart-upgrade/?drive=1&motor=ebike)** motor that tops out at 22 mph in Drive. Try riding along the curb with two wheels up on the grass. Get out of the neighbors’ yards and turn back at the street limits before the eight-second countdown sends you home.
+Press **U** to cycle through stock, the estimated 24V build, and a fictional 72V **[E-bike](https://wallentx.github.io/cart-upgrade/?drive=1&motor=ebike)** motor that tops out at 36 mph in Drive. Hold the pedal through a turn to kick the rear out, then steer into the slide to straighten up. Try riding along the curb with two wheels up on the grass. Get out of the neighbors’ yards and turn back at the street limits before the eight-second countdown sends you home.
 
 In the **Upgrade Garage**, inspect the proposed motors and controller, compare two battery kits, and see how each choice changes the parts subtotal.
 

@@ -42,7 +42,7 @@ export function createSuspension(car: Group, body: Group, truck: Truck, contact:
         .sub(body.position)
         .applyQuaternion(inverse)
         .divide(scale)
-      wheel.rotation.set(c.travel / tireRadius, z > 0 ? c.steer : 0, 0, 'YXZ')
+      wheel.rotation.set((z > 0 ? c.travel : c.rearTravel) / tireRadius, z > 0 ? c.steer : 0, 0, 'YXZ')
     }
 
     // Project the contact shadows onto the pavement and grass separately

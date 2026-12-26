@@ -212,7 +212,9 @@ test('every build can climb and descend the curb in either gear', () => {
         yaw: heading,
         motor,
       }
-      move(c, motor === 'ebike' ? 1.4 : 4, throttle)
+      // Stop sampling just beyond the lip, before faster builds reach the house.
+      for (let tick = 0; tick < 480 && direction * (c.z - street.near) < 0.85; tick++)
+        move(c, 1 / 120, throttle)
       assert.ok(
         direction * (c.z - street.near) > 0.7,
         `${motor} ${throttle > 0 ? 'forward' : 'reverse'} crossed the curb`,
@@ -241,7 +243,8 @@ test('straddling a curb keeps moving along it with two wheels on each height', (
       }
       const initial = wheelPlane(c.x, c.z, c.yaw)
       assert.ok(Math.abs(initial.roll) > 0.1, 'contact patches span both sides of the curb')
-      move(c, motor === 'ebike' ? 0.97 : 2.5, throttle)
+      // Compare the same stretch of raised curb before the next driveway.
+      for (let tick = 0; tick < 360 && direction * (c.x - 7) < 1.8; tick++) move(c, 1 / 120, throttle)
       assert.ok(direction * (c.x - 7) > 1.5, 'truck traveled along the curb')
       assert.ok(Math.abs(c.speed) > 0.15, 'curb did not become a horizontal wall')
       assert.ok(

@@ -81,7 +81,7 @@ test('climbing a curb costs speed, compresses the suspension and settles after s
   }
 })
 
-test('the arcade motor is exclusive, reaches 22 mph, steers at speed, and survives respawn', () => {
+test('the arcade motor is exclusive, reaches 36 mph, steers at speed, and survives respawn', () => {
   const truck = createRideOnModel(),
     kit = createPowertrain(truck)
   kit.select('ebike', '13882')
@@ -92,8 +92,8 @@ test('the arcade motor is exclusive, reaches 22 mph, steers at speed, and surviv
     assert.equal(kit.bike.visible, false)
   }
   const c = { ...freshRide(), motor: 'ebike', z: 14, yaw: Math.PI / 2 }
-  advance(c, pedal, 1.6)
-  assert.equal(c.speed, 22 * 0.44704)
+  advance(c, pedal, 0.65)
+  assert.equal(c.speed, 36 * 0.44704)
   advance(c, { ...pedal, steer: 1 }, 0.3)
   assert.ok(c.yaw > Math.PI / 2 && c.steer < 0.2)
   assert.ok(c.speed < bikeSpeed && c.speed > upgrade.speed)
