@@ -49,8 +49,10 @@ test('chapter jumps, rewind, and simulation preserve motion timing', () => {
 test('garage totals count one battery option, receiver and quoted motor quantity', () => {
   assert.equal(products.length, 4)
   for (const p of products) assert.ok(p.url.startsWith('https://www.magiccars.com/products/'))
-  const unit = products[0].price
-  assert.deepEqual(buildPrice('80042', 2), { total: 28870 + 2 * (unit ?? 0), missing: unit === null ? 1 : 0 })
-  assert.deepEqual(buildPrice('13882', 2, 5025), { total: 49922, missing: 0 })
-  assert.deepEqual(buildPrice('80042', 1, 8000), { total: 36870, missing: 0 })
+  assert.equal(products[0].price, 8561)
+  assert.equal(buildPrice('80042'), 37431)
+  assert.equal(buildPrice('80042', 2), 37431)
+  assert.equal(buildPrice('13882'), 48433)
+  assert.equal(buildPrice('13882', 2, 5025), 49922)
+  assert.equal(buildPrice('80042', 1, 8000), 36870)
 })

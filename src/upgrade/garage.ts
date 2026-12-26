@@ -93,6 +93,7 @@ export function createGarage(
     list = el('parts-list')
   const quote = el('motor-price') as HTMLInputElement
   const quantity = el('quantity') as HTMLSelectElement
+  quote.placeholder = (products[0].price / 100).toFixed(2)
   let view: ReturnType<typeof showcase> | undefined, controls: OrbitControls | undefined
   let active = false,
     selected = 0,
@@ -132,15 +133,17 @@ export function createGarage(
     return action
   })
   function total() {
-    const kits = Number(quantity.value)
     const entered = quote.valueAsNumber
     const unit =
       Number.isFinite(entered) && entered > 0 && entered <= 99999 ? Math.round(entered * 100) : null
+    // The catalog quote already covers two motors. Only a custom quote can be per motor.
+    if (unit === null) quantity.value = '1'
+    quantity.disabled = unit === null
+    const kits = Number(quantity.value)
     const price = buildPrice(pack, kits, unit)
-    el('subtotal').textContent = dollars(price.total)
-    el('total-label').textContent = price.missing ? 'Known subtotal' : 'Parts subtotal'
+    el('subtotal').textContent = dollars(price)
     el('price-note').textContent =
-      (price.missing ? 'Motor price unverified and excluded. ' : unit ? 'Includes your motor quote. ' : '') +
+      (unit ? 'Custom motor quote. ' : 'Quoted motor price. ') +
       'Magic Cars · Dec 25, 2026. Excludes tax, shipping and extra hardware.'
     ;(el('watch') as HTMLAnchorElement).href =
       location.protocol === 'file:' ? '#film' : '?upgrade=1&pack=' + pack
@@ -150,10 +153,13 @@ export function createGarage(
       row.setAttribute('aria-pressed', String(selected === i))
       const installed = i < 2 || p.id === pack
       row.querySelector('small')!.textContent =
-        '#' + p.id + '  ·  ' + (i === 0 ? kits + ' × kit' : installed ? 'In build' : 'Alternative')
+        '#' +
+        p.id +
+        '  ·  ' +
+        (i === 0 ? (kits === 1 ? '1 pair' : '2 singles') : installed ? 'In build' : 'Alternative')
       const cost = i === 0 ? (unit ?? p.price) : p.price
       row.querySelector('b')!.textContent =
-        cost == null ? 'See price' : dollars(cost) + (i === 0 ? ' / kit' : '')
+        dollars(cost) + (i === 0 ? (kits === 1 ? ' / pair' : ' each') : '')
     })
   }
   function focus(i: number) {

@@ -6,8 +6,8 @@ export const products = [
     title: 'RS775 × FY750',
     short: 'Twin motors',
     specs: ['24V', '280 W each', '18 mm bore'],
-    price: null as number | null,
-    note: 'Two matching drives required. Confirm kit quantity, housing, axle and coupler fit. Adjust the kit count to match the seller’s package.',
+    price: 8561, // Quoted for both drives together.
+    note: 'The quoted price covers both drives. Enter a custom quote to compare two singles. Confirm axle and coupler fit before ordering.',
     url: 'https://www.magiccars.com/products/24v-rs775-fy750-280w-motor-gearbox-upgrade-kit-for-power-wheels-ride-on-car-80088',
   },
   {
@@ -42,21 +42,16 @@ export const products = [
   },
 ] as const
 
-export function buildPrice(pack: Pack, kits: number, quote: number | null = null) {
-  let total = 0,
-    missing = 0
+export function buildPrice(pack: Pack, kits = 1, quote: number | null = null) {
+  let total = 0
   for (const item of products) {
     if (item.id === '13882' || item.id === '80042') {
       if (pack !== item.id) continue
     }
     const amount = item.id === '80088' ? (quote ?? item.price) : item.price
-    if (amount === null) {
-      missing++
-      continue
-    }
-    total += amount * (item.id === '80088' ? kits : 1)
+    total += amount * (item.id === '80088' && quote !== null ? kits : 1)
   }
-  return { total, missing }
+  return total
 }
 export const dollars = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
