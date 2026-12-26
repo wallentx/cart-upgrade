@@ -1,6 +1,7 @@
 import { build, context } from 'esbuild'
 import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { watch } from 'node:fs'
+import { createHash } from 'node:crypto'
 
 const serve = process.argv.includes('--serve')
 const out = serve ? '.dev' : 'dist'
@@ -33,6 +34,9 @@ if (serve) {
   const [html, css, js] = await Promise.all(
     ['index.html', 'viewer.css', 'viewer.js'].map((name) => readFile(out + '/' + name, 'utf8')),
   )
+  // A fresh page should not reuse the previous viewer from the browser cache.
+  const version = createHash('sha256').update(js).update(css).digest('hex').slice(0, 12)
+  await writeFile(out + '/index.html', html.replace(/viewer\.(js|css)"/g, 'viewer.$1?v=' + version + '"'))
   // A static site requests just its selected track. The file version embeds both.
   let standalone = html
   for (const file of html.match(/media\/upgrade-\d+\.(mp3|txt)/g) ?? []) {

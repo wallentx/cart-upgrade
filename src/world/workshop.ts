@@ -173,9 +173,13 @@ export function createWorkshop() {
   room.add(floor)
   // The top floor is one-sided. Four slab edges frame the opening from
   // below so orbiting underneath keeps the same room in view.
-  const pit = new Kit()
+  const underside = new T.Group()
+  underside.name = 'Inspection opening'
+  const sides = [] as { wall: T.Group; normal: T.Vector3; depth: number }[]
   for (let i = 0; i < 4; i++) {
-    pit.place(0, 0, (i * Math.PI) / 2)
+    const pit = new Kit()
+    const angle = (i * Math.PI) / 2
+    pit.place(0, 0, angle)
     const w = i % 2 ? width : depth
     const r = i % 2 ? 1.36 : 1.56
     const slab = w / 2 - r
@@ -186,8 +190,10 @@ export function createWorkshop() {
     for (const x of [-0.76, 0.76]) pit.light(0xfff0ce, x, -0.152, -r + 0.032, 0.887, 0.042, 0.018)
     for (const x of [-1.92, -0.64, 0.64, 1.92])
       pit.box(0x212936, x, -1.79, -w / 2 + 0.085, 0.088, 3.24, 0.063)
+    const wall = pit.finish('Inspection wall')
+    underside.add(wall)
+    sides.push({ wall, normal: new T.Vector3(-Math.sin(angle), 0, -Math.cos(angle)), depth: r })
   }
-  const underside = pit.finish('Inspection opening')
   underside.traverse((o) => {
     o.castShadow = false
     o.receiveShadow = false
@@ -238,8 +244,8 @@ export function createWorkshop() {
   // Painted corner marks keep the inspection area visible in orbit.
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
-      k.box(0xe9af43, x * 0.714, -0.004, z * 0.975, 0.262, 0.003, 0.036)
-      k.box(0xe9af43, x * 0.828, -0.004, z * 0.851, 0.036, 0.003, 0.258)
+      k.box(0xe9af43, x * 0.476, -0.004, z * 0.71, 0.205, 0.003, 0.029)
+      k.box(0xe9af43, x * 0.564, -0.004, z * 0.604, 0.029, 0.003, 0.183)
     }
   // A coiled lead hangs on the return wall by the bench.
   k.place(0, 0, Math.PI / 2)
@@ -259,19 +265,15 @@ export function createWorkshop() {
     }
   })
   room.add(props)
-  // Walls and fittings stay in world space. Peel back foreground walls when
-  // the orbit camera dollies past them, keeping the full exploded truck in view.
+  // Keep the floor and furniture fixed as the eye travels. Below the slab,
+  // open just the pit edges that would obstruct the line of sight.
   function update(camera: T.Camera, wire: boolean) {
     const p = camera.position
     room.visible = !wire
     underside.visible = p.y <= 0
     floor.visible = p.y > 0
-    if (camera instanceof T.PerspectiveCamera) {
-      const near = room.visible ? Math.max(0.055, p.length() - 1.53) : 0.055
-      if (Math.abs(camera.near - near) > 0.0001) {
-        camera.near = near
-        camera.updateProjectionMatrix()
-      }
+    if (underside.visible) {
+      for (const { wall, normal, depth } of sides) wall.visible = p.dot(normal) < depth - 0.09
     }
   }
   return { room, update }

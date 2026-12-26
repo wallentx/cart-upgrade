@@ -1,5 +1,6 @@
 import { loadDriverTextures } from './driver/textures.ts'
 import { createDrive } from './world/drive.ts'
+import { fitDistance, inspectionDistance, workshopDolly, workshopFov } from './world/workshopCamera.ts'
 import { createWorkshop } from './world/workshop.ts'
 import { createGarage } from './upgrade/garage.ts'
 import type { Pack } from './upgrade/scenario.ts'
@@ -44,7 +45,9 @@ async function init() {
   controls.dampingFactor = 0.11
   controls.maxPolarAngle = Math.PI * 0.97
   controls.minDistance = 0.53
-  controls.maxDistance = 7
+  controls.cursor.set(0, 0.32, 0)
+  controls.maxTargetRadius = 0.8
+  const constrain = workshopDolly(camera, controls.target)
   controls.autoRotateSpeed = 1.36
   const model = createRideOnModel()
   const workshop = createWorkshop()
@@ -146,7 +149,10 @@ async function init() {
   const invalidate = () => {
     dirty = true
   }
-  controls.addEventListener('change', invalidate)
+  controls.addEventListener('change', () => {
+    if (mode !== 'wire') constrain()
+    invalidate()
+  })
   const routeList = el('route') as HTMLSelectElement
   const routes = new Map(model.circuits.map((c) => [c.loom, c]))
   const routeColors = new Map<number, T.MeshStandardMaterial>()
@@ -269,30 +275,26 @@ async function init() {
     sun.shadow.needsUpdate = mode === 'model'
     invalidate()
   }
-  function fit() {
-    const portrait = innerWidth < 801 && innerHeight > innerWidth
-    const width = innerWidth,
-      height = innerHeight
-    const fraction = portrait
-      ? Math.max(0.35, (height - 300) / height)
-      : height < 520
-        ? 0.62
-        : Math.min(0.741, Math.max(0.58, 1 - 206 / height))
-    const spread = 1 + amount * 0.46
-    return (
-      (Math.max((1.392 * height) / (width * 0.92), 1.02 / fraction) * spread) /
-      (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
-    )
+  const fit = () => fitDistance(innerWidth, innerHeight, camera.fov, amount)
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let travel: { from: number; to: number; start: number } | undefined
+  function stopTravel() {
+    travel = undefined
   }
+  controls.addEventListener('start', stopTravel)
   function reposition(distance: number) {
-    const dir = camera.position.clone().sub(controls.target).normalize()
+    stopTravel()
     controls.maxDistance = Math.min(22, Math.max(7, fit() * 2))
+    setDistance(distance)
+  }
+  function setDistance(distance: number) {
+    const dir = camera.position.clone().sub(controls.target).normalize()
     camera.position.copy(controls.target).addScaledVector(dir, distance)
     controls.update()
     invalidate()
   }
   function resetView() {
-    camera.fov = 43
+    camera.fov = workshopFov(camera.aspect)
     camera.updateProjectionMatrix()
     controls.target.set(0, 0.29 + 0.096 * amount, 0)
     camera.position.set(0.72, 0.24, 1).add(controls.target)
@@ -317,9 +319,15 @@ async function init() {
     preset = ''
   }
   function setMode(value: Mode) {
+    stopTravel()
     leavePreset()
     const restoreLens = mode === 'wire' && value !== mode && camera.fov === 8
     mode = value
+    controls.maxTargetRadius = mode === 'wire' ? Infinity : 0.8
+    if (mode !== 'wire') {
+      controls.update()
+      constrain()
+    }
     if (restoreLens) resetView()
     resize(false)
     system = ''
@@ -389,7 +397,7 @@ async function init() {
     spin(false)
     controls.target.copy(point)
     camera.position.copy(point).add(direction)
-    reposition(distance)
+    reposition(inspectionDistance(distance, camera.fov))
   }
   function assembled() {
     slider.value = '0'
@@ -453,8 +461,15 @@ async function init() {
     lookAt(focus, direction, distance)
   }
   slider.oninput = changeSpread
-  el('out').onclick = () => reposition(Math.min(controls.maxDistance, controls.getDistance() * 1.2))
-  el('in').onclick = () => reposition(Math.max(controls.minDistance, controls.getDistance() / 1.2))
+  function zoom(factor: number) {
+    const from = controls.getDistance()
+    const continuing = travel && (travel.to - travel.from) * (factor - 1) > 0 ? travel.to : from
+    const to = T.MathUtils.clamp(continuing * factor, controls.minDistance, controls.maxDistance)
+    if (reduceMotion.matches || mode === 'wire') reposition(to)
+    else travel = { from, to, start: performance.now() }
+  }
+  el('out').onclick = () => zoom(1.2)
+  el('in').onclick = () => zoom(1 / 1.2)
   function spin(active: boolean) {
     controls.autoRotate = active
     setPressed(el('spin'), active)
@@ -526,6 +541,7 @@ async function init() {
   const player = createPlayer(renderer, scene.environment, shadowMap, back, choosePack, portrait)
   const drive = createDrive(renderer, scene.environment, shadowMap, back, portrait)
   function show(view: View) {
+    stopTravel()
     const prior = current
     if (current === view) return
     if (player.active) player.close()
@@ -593,6 +609,7 @@ async function init() {
   })
   function resize(fitView = true) {
     camera.aspect = innerWidth / innerHeight
+    if (camera.fov !== 8) camera.fov = workshopFov(camera.aspect)
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(
       Math.min(
@@ -628,7 +645,11 @@ async function init() {
       player.draw(time)
       return
     }
-    controls.update(Math.min((time - last) / 1000, 0.064))
+    if (travel) {
+      const t = T.MathUtils.smoothstep(time - travel.start, 0, 220)
+      setDistance(T.MathUtils.lerp(travel.from, travel.to, t))
+      if (t === 1) stopTravel()
+    } else controls.update(Math.min((time - last) / 1000, 0.064))
     last = time
     if (!dirty) return
     dirty = false
