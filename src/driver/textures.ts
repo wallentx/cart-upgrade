@@ -10,7 +10,6 @@ export async function loadDriverTextures() {
     [face, shirt, sleeve].map(async (url) => {
       const texture = await loader.loadAsync(url)
       texture.colorSpace = SRGBColorSpace
-      texture.anisotropy = 4
       return texture
     }),
   )

@@ -182,6 +182,8 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
     camera,
     render,
     configure,
+    transitioning: (targetYaw: number) =>
+      (departure > 0 && departure < 1) || Math.abs(targetYaw - yaw) > 0.0001,
     orbit: (delta: number) => {
       swing += delta
     },
@@ -292,7 +294,6 @@ export function createDrive(
   let active = false,
     paused = false,
     last = 0,
-    idle = 0,
     redraw = true,
     force = true,
     drag: number | undefined,
@@ -455,21 +456,14 @@ export function createDrive(
           !state.stopped &&
           !held.size &&
           !fingers.size &&
-          idle > 2.1))
+          Math.abs(state.pitch) +
+            Math.abs(state.roll) +
+            Math.abs(state.rollRate) +
+            Math.abs(state.pitchRate) <
+            0.0001 &&
+          !course.transitioning(state.yaw)))
     )
       return
-    idle =
-      redraw ||
-      state.speed ||
-      state.slip ||
-      state.steer ||
-      drag !== undefined ||
-      held.size ||
-      fingers.size ||
-      state.notice ||
-      state.warning
-        ? 0
-        : idle + dt
     quality(dt)
     const old = state.resetCount
     const pedal = down('pedal')
@@ -526,6 +520,7 @@ export function createDrive(
       course ??= createCourse(environment, shadow, portrait)
       setCamera(new URLSearchParams(window.location.search).get('camera') === 'front')
       active = true
+      location.textContent = ''
       page.hidden = false
       document.body.classList.add('driving')
       Object.assign(state, freshRide())

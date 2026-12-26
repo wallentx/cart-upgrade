@@ -302,8 +302,14 @@ function apronX(x: number, z: number) {
 function landscape() {
   const xs = new Set<number>(),
     zs = new Set<number>()
-  for (let i = -58; i <= 58; i += 0.5) xs.add(i)
-  for (let i = -44; i <= 44; i += 0.5) zs.add(i)
+  // Use the tight grid only on the home lawn. Keep exact curb and apron
+  // edges across the block, with longer triangles on the planar road.
+  for (let x = -58; x <= 58; x += 2) xs.add(x)
+  for (let z = -44; z <= 44; z += 2) zs.add(z)
+  for (let x = -5; x <= 14; x += 0.5) xs.add(x)
+  for (let z = -6; z <= 9; z += 0.5) zs.add(z)
+  for (let z = -28; z < -6; z++) zs.add(z)
+  zs.add((street.near + street.far) / 2)
   for (const h of houses) {
     for (const side of [-1, 1])
       for (const dx of [0.009, home.driveWidth / 2, home.driveWidth / 2 + 0.24]) xs.add(h.x + side * dx)

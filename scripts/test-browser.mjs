@@ -104,6 +104,7 @@ try {
     await page.waitForSelector('#drive-view')
     assert.equal(new URL(page.url()).searchParams.get('drive'), '1')
     await page.waitForFunction(() => document.querySelector('#zone').textContent === 'Driveway')
+    console.log('First driveway frame submitted')
     await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     for (const selector of ['#drive-camera', '#drive-power', '#drive-range', '#drive-direction']) {
       console.log('Checking switch', selector)
@@ -111,6 +112,11 @@ try {
       assert.equal(await page.getAttribute(selector, 'aria-pressed'), 'true', selector)
     }
     await page.waitForFunction(() => document.querySelector('#gear').textContent === 'R')
+    // Give the browser a frame to present the selected build before capture.
+    await page.waitForFunction(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+    )
+    console.log('Driver view rendered')
     await page.screenshot({ path: 'test-drive-front-' + viewport.width + '.png' })
     await tap('#drive-direction')
     await page.waitForFunction(() => document.querySelector('#gear').textContent === 'F')
