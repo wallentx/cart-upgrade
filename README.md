@@ -10,6 +10,8 @@ Choose **[Drive](https://wallentx.github.io/cart-upgrade/?drive=1)** to roll out
 
 Press **U** to cycle through stock, the estimated 24V build, and a fictional 72V **[E-bike](https://wallentx.github.io/cart-upgrade/?drive=1&motor=ebike)** motor that tops out at 36 mph in Drive. Hold the pedal through a turn to kick the rear out, then steer into the slide to straighten up. Try riding along the curb with two wheels up on the grass. Get out of the neighbors’ yards and turn back at the street limits before the eight-second countdown sends you home.
 
+Listen for the motor winding up, skidding tires and the clunk of the curb. Tap the horn or press **B** to honk. The speaker button or **M** mutes Drive and leaves the upgrade narration alone.
+
 In the **Upgrade Garage**, inspect the proposed motors and controller, compare two battery kits, and see how each choice changes the parts subtotal.
 
 **Play upgrade** starts with a stock test drive. See your selected parts beside the original components, learn what each one does, and follow the proposed swap before heading back onto the track. Pause at any step to look around. At the finish, change the assumptions to see how gearing, load, and battery capacity affect estimated speed, torque, acceleration, and runtime.

@@ -108,6 +108,25 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('drive'), '1')
     await page.waitForFunction(() => document.querySelector('#zone').textContent === 'Driveway')
     console.log('First driveway frame submitted')
+    await page.evaluate(() => {
+      const start = OscillatorNode.prototype.start
+      window.hornStarts = 0
+      OscillatorNode.prototype.start = function (...args) {
+        if (this.type === 'triangle') window.hornStarts++
+        return start.apply(this, args)
+      }
+    })
+    await tap('#drive-horn')
+    const honked = await page.evaluate(() => window.hornStarts)
+    assert.ok(honked >= 2)
+    await tap('#drive-sound')
+    assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'false')
+    assert.ok(await page.isDisabled('#drive-horn'))
+    await page.keyboard.press('b')
+    assert.equal(await page.evaluate(() => window.hornStarts), honked)
+    await page.keyboard.press('m')
+    assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'true')
+
     if (!fallback) await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     for (const selector of ['#drive-camera', '#drive-power', '#drive-range', '#drive-direction']) {
       console.log('Checking switch', selector)
@@ -141,6 +160,7 @@ try {
     else await page.keyboard.press('p')
     await page.waitForFunction(() => document.querySelector('#alert-title').textContent === 'Drive paused')
     console.log('Drive paused')
+    assert.ok(await page.isDisabled('#drive-horn'))
     assert.equal(await page.getAttribute('#drive-power', 'aria-pressed'), 'true')
     if (fallback) await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
     await tap('#drive-reset')

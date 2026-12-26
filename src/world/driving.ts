@@ -3,6 +3,7 @@ import { boundary, obstacles, spawn, street, type Boundary } from './plan.ts'
 import { baseline, defaults, scenario } from '../upgrade/scenario.ts'
 
 export type Input = { pedal: boolean; steer: number }
+export type DriveEvents = { impact: number; bump: number }
 export const topSpeed = baseline.mph * 0.44704
 // Both 24V packs use the same default motor and gear assumptions.
 export const upgrade = scenario(defaults, '80042')
@@ -81,7 +82,7 @@ function move(c: Ride, turn: number, dt: number) {
     sx = Math.sin(yaw) * 0.204,
     sz = Math.cos(yaw) * 0.204
   const radius = 0.366
-  let impact = false
+  let impact = 0
   for (let pass = 0; pass < 4; pass++) {
     let contact = false
     for (const side of [-1, 1]) {
@@ -94,24 +95,29 @@ function move(c: Ride, turn: number, dt: number) {
         const d = Math.hypot(dx, dz)
         if (d >= radius - 1e-9) continue
         if (!d || pass === 3) {
+          impact = Math.max(impact, Math.min(1, Math.hypot(vx, vz) / 4))
           c.speed = c.slip = 0
-          return
+          return impact
         }
         const nx = dx / d,
           nz = dz / d
         x += nx * (radius - d)
         z += nz * (radius - d)
         const normal = Math.min(0, vx * nx + vz * nz)
+        // Only an inward velocity is a hit. Resting against a fence while
+        // holding the pedal must not make a continuous impact sound.
+        impact = Math.max(impact, Math.min(1, -normal / 4))
         vx -= nx * normal
         vz -= nz * normal
-        impact = contact = true
+        contact = true
       }
     }
     if (!contact) break
   }
   if (Math.abs(x) > street.end || z > 29.2 || z < -28) {
+    impact = Math.max(impact, Math.min(1, Math.hypot(vx, vz) / 4))
     c.speed = c.slip = 0
-    return
+    return impact
   }
   c.travel += (x - c.x) * sin + (z - c.z) * cos
   c.x = x
@@ -122,6 +128,7 @@ function move(c: Ride, turn: number, dt: number) {
   if (impact && Math.hypot(vx, vz) < 0.012) c.speed = c.slip = 0
   if (Math.abs(c.speed) < 1e-5) c.speed = 0
   if (Math.abs(c.slip) < 1e-5) c.slip = 0
+  return impact
 }
 
 // The steering changes the heading faster than smooth plastic tires can
@@ -163,7 +170,7 @@ function spinRear(c: Ride, pedal: boolean, limit: number, dt: number) {
 function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   c.notice = Math.max(0, c.notice - dt)
   if (c.stopped) {
-    if (input.pedal || input.steer) return ground
+    if (input.pedal || input.steer) return { ground, impact: 0, bump: 0 }
     c.stopped = false
   }
   const bike = c.motor === 'ebike'
@@ -190,11 +197,25 @@ function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   const target = input.pedal ? (c.reverse ? -forwardLimit : forwardLimit) : 0
   c.speed = approach(c.speed, target, dt * (Math.abs(target) > Math.abs(c.speed) ? pull : coast))
   const travel = c.travel
+  let impact = 0
   if (c.speed || c.slip) {
     const turn = corner(c, input.pedal, turf, dt)
-    move(c, turn, dt)
+    impact = move(c, turn, dt)
   }
+  // Small corrective contacts occur while the bumper is already resting on
+  // an obstacle. They are below the threshold of an audible thud.
+  if (impact < 0.035) impact = 0
   const next = wheelPlane(c.x, c.z, c.yaw, c.steer)
+  const supportRate =
+    Math.max(
+      Math.abs(next.fl - ground.fl),
+      Math.abs(next.fr - ground.fr),
+      Math.abs(next.rl - ground.rl),
+      Math.abs(next.rr - ground.rr),
+    ) / dt
+  // A curb moves one or two tire contacts much faster than the broad road
+  // grade. Emit a single strength for this physics substep, for audio only.
+  const bump = Math.min(1, Math.max(0, (supportRate - 0.8) / 3.2))
   const rise = next.y - ground.y
   // Ordinary grades are already included in gravity. On a sharp step the
   // climbing wheels consume momentum, in either gear, without killing drive.
@@ -222,14 +243,21 @@ function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   c.remaining = c.warning ? c.remaining - dt : grace
   if (c.remaining < 1e-7) {
     resetRide(c, c.warning)
-    return wheelPlane(c.x, c.z, c.yaw)
+    return { ground: wheelPlane(c.x, c.z, c.yaw), impact, bump }
   }
-  return next
+  return { ground: next, impact, bump }
 }
-export function advance(c: Ride, input: Input, seconds: number) {
+export function advance(c: Ride, input: Input, seconds: number): DriveEvents {
   const count = Math.ceil(
     seconds * (c.motor === 'ebike' || Math.hypot(c.speed, c.slip) > upgrade.speed ? 360 : 120),
   )
   let ground = wheelPlane(c.x, c.z, c.yaw, c.steer)
-  for (let i = 0; i < count; i++) ground = step(c, input, seconds / count, ground)
+  const events: DriveEvents = { impact: 0, bump: 0 }
+  for (let i = 0; i < count; i++) {
+    const result = step(c, input, seconds / count, ground)
+    ground = result.ground
+    events.impact = Math.max(events.impact, result.impact)
+    events.bump = Math.max(events.bump, result.bump)
+  }
+  return events
 }

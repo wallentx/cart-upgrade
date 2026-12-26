@@ -569,3 +569,61 @@ body.driving #stage {
     font-size: 10px;
   }
 }
+
+#drive-sound {
+  width: 39px;
+  padding: 0;
+  background: #151b28e8;
+}
+#drive-sound[aria-pressed='true'] .silent,
+#drive-sound[aria-pressed='false'] .waves {
+  display: none;
+}
+#drive-sound[aria-pressed='false'] {
+  color: #ffb7bc;
+}
+#drive-horn {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+}
+#drive-horn svg {
+  width: 32px;
+  height: 32px;
+}
+#drive-horn:active {
+  background: #f9c76b;
+  color: #241c0e;
+}
+#drive-horn:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+@media (max-width: 910px) {
+  #drive-sound {
+    width: 35px;
+  }
+  #drive-horn {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 365px) {
+  .drive-options > div {
+    gap: 4px;
+  }
+  .drive-options button {
+    padding-inline: 5px;
+  }
+  #drive-horn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 420px) {
+  #keys span {
+    display: none;
+  }
+}

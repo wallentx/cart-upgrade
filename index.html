@@ -116,7 +116,7 @@
       /></label>
     </footer>
 
-    <section id="drive-view" hidden aria-label="Drive">
+    <section id="drive-view" hidden aria-label="Drive" data-audio="media/drive.wav">
       <div class="drive-top">
         <button id="drive-exit" title="Return to the viewer (Esc)">← Back</button>
         <div id="speedometer"><b id="gear">F</b><strong id="mph">0.0</strong> MPH</div>
@@ -147,6 +147,13 @@
           >
             High
           </button>
+          <button id="drive-sound" aria-label="Drive sound" aria-pressed="true" title="Mute Drive (M)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13" />
+              <path class="silent" d="m16 9 6 6m0-6-6 6" />
+            </svg>
+          </button>
         </div>
         <span id="bike-spec" hidden></span>
       </div>
@@ -163,11 +170,17 @@
         <b id="remaining"></b>
         <div><strong id="alert-title"></strong><span id="advice"></span></div>
       </div>
-      <div id="keys">A/D steer · W pedal · S shift · H speed · U upgrade</div>
+      <div id="keys">A/D steer · W pedal · S shift · H speed · U upgrade<span> · B horn · M sound</span></div>
       <div class="drive-controls">
         <div>
           <button data-command="left" aria-label="Steer left">←</button
           ><button data-command="right" aria-label="Steer right">→</button>
+          <button id="drive-horn" aria-label="Honk horn" title="Honk (B)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="13" r="3" />
+              <path d="M8 12h3l5-4v10l-5-4H8M19 10l2-2m-2 5h3m-3 3 2 2" />
+            </svg>
+          </button>
         </div>
         <div>
           <button

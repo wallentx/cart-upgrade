@@ -1,3 +1,4 @@
+import { createDriveAudio } from './driveAudio.ts'
 import { elevation } from './terrain.ts'
 import { createSkids } from './skids.ts'
 import { createSuspension } from './suspension.ts'
@@ -262,6 +263,27 @@ export function createDrive(
     location = el('zone')
   const ctx = (el('drive-map') as HTMLCanvasElement).getContext('2d')!
   const state = freshRide()
+  const audio = createDriveAudio(page.dataset.audio!)
+  const sound = el('drive-sound') as HTMLButtonElement
+  const horn = el('drive-horn') as HTMLButtonElement
+  function audioControls() {
+    sound.disabled = !audio.supported
+    sound.title = !audio.supported
+      ? 'Sound unavailable'
+      : audio.enabled
+        ? 'Mute Drive (M)'
+        : 'Enable Drive sound (M)'
+    sound.setAttribute('aria-pressed', String(audio.enabled))
+    horn.disabled = !audio.enabled || paused
+  }
+  sound.onclick = () => {
+    audio.toggle()
+    if (!paused && audio.enabled) audio.activate()?.change()
+    audioControls()
+    redraw = true
+  }
+  horn.onclick = () => audio.activate()?.horn()
+
   // On slower devices reduce only the driving buffer, leaving the DOM HUD crisp.
   let slowSeconds = 0
   function quality(dt: number) {
@@ -304,11 +326,14 @@ export function createDrive(
   function pause(value: boolean) {
     clear()
     paused = value
+    if (paused) audio.stop()
+    audioControls()
     last = performance.now()
     el('drive-pause').textContent = paused ? 'Resume' : 'Pause'
     page.classList.toggle('paused', paused)
   }
   function reset() {
+    audio.stop()
     resetRide(state)
     updateSwitches()
     force = true
@@ -318,6 +343,7 @@ export function createDrive(
     button.onpointerdown = (e) => {
       if (paused) return
       e.preventDefault()
+      audio.activate()
       button.setPointerCapture(e.pointerId)
       fingers.set(e.pointerId, button.dataset.command!)
     }
@@ -327,6 +353,10 @@ export function createDrive(
         (e) => {
           if (fingers.delete(e.pointerId)) redraw = true
         }
+    // Touch browsers can require a release before granting playback.
+    button.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch' && !paused && active) audio.activate()
+    })
     button.oncontextmenu = (e) => e.preventDefault()
   }
   let selected: Pack = '80042'
@@ -355,13 +385,21 @@ export function createDrive(
     el('bike-spec').hidden = motor !== 'ebike'
     redraw = true
   }
-  motorButtons.forEach((button, i) => (button.onclick = () => selectMotor(motors[i])))
+  function changeMotor(motor: Motor) {
+    selectMotor(motor)
+    if (!paused) audio.activate()?.change()
+  }
+  motorButtons.forEach((button, i) => (button.onclick = () => changeMotor(motors[i])))
   range.onclick = () => {
+    if (!paused) audio.activate()?.change()
     state.low = !state.low
     updateSwitches()
   }
   direction.onclick = () => {
-    if (shift(state, down('pedal'))) updateSwitches()
+    if (shift(state, down('pedal'))) {
+      if (!paused) audio.activate()?.change()
+      updateSwitches()
+    }
   }
   let front = false
   function setCamera(value: boolean) {
@@ -374,7 +412,10 @@ export function createDrive(
   }
   el('drive-camera').onclick = () => setCamera(!front)
   el('drive-reset').onclick = reset
-  el('drive-pause').onclick = () => pause(!paused)
+  el('drive-pause').onclick = () => {
+    if (paused) audio.activate()
+    pause(!paused)
+  }
   el('drive-exit').onclick = exit
   window.addEventListener('keydown', (e) => {
     if (!active || e.altKey || e.ctrlKey || e.metaKey) return
@@ -383,7 +424,15 @@ export function createDrive(
       return
     }
     if (!e.repeat && e.code === 'KeyU') {
-      selectMotor(motors[(motors.indexOf(state.motor) + 1) % motors.length])
+      changeMotor(motors[(motors.indexOf(state.motor) + 1) % motors.length])
+      return
+    }
+    if (!e.repeat && e.code === 'KeyM') {
+      sound.click()
+      return
+    }
+    if (!e.repeat && e.code === 'KeyB') {
+      horn.click()
       return
     }
     if (!e.repeat && e.code === 'KeyH') {
@@ -404,12 +453,15 @@ export function createDrive(
       return
     }
     if (!e.repeat && e.code === 'KeyP') {
-      pause(!paused)
+      el('drive-pause').click()
       return
     }
     if (bindings[e.code]) {
       e.preventDefault()
-      if (!paused) held.add(e.code)
+      if (!paused) {
+        if (!e.repeat) audio.activate()
+        held.add(e.code)
+      }
     }
   })
   window.addEventListener('keyup', (e) => {
@@ -468,7 +520,9 @@ export function createDrive(
     const pedal = down('pedal')
     const steer = Number(down('left')) - Number(down('right'))
     if (!paused) {
-      advance(state, { pedal, steer }, dt)
+      const events = advance(state, { pedal, steer }, dt)
+      if (old === state.resetCount) audio.update(state, pedal, events)
+      else audio.stop()
       if (!state.stopped && drag === undefined && Math.abs(state.speed) > 0.035) course.follow(dt)
     }
     if (old !== state.resetCount) {
@@ -516,6 +570,7 @@ export function createDrive(
       return active
     },
     open(pack: Pack) {
+      audio.preload()
       course ??= createCourse(environment, shadow, portrait)
       const params = new URLSearchParams(window.location.search)
       setCamera(params.get('camera') === 'front')
@@ -535,6 +590,7 @@ export function createDrive(
     },
     close() {
       active = false
+      audio.stop()
       clear()
       page.hidden = true
       document.body.classList.remove('driving')
