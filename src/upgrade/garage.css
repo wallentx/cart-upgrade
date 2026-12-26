@@ -1,0 +1,524 @@
+#actions #upgrade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+#actions #upgrade svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.7;
+}
+body.in-garage {
+  background: radial-gradient(ellipse at 30% 43%, #3b4456, #171c26 51%, #0c0f16 84%);
+}
+body.in-garage :is(header, footer, #inspection, #selection, #cover, #legend) {
+  display: none !important;
+}
+body.in-garage:before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, #b7ddff06 0 2px, transparent 2px 30px);
+  mask-image: linear-gradient(120deg, #000, transparent 80%);
+}
+#garage {
+  --hot: #ff4658;
+  --sub: #b7c0ce;
+  --line: #ffffff24;
+  --margin: clamp(20px, 4vw, 70px);
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  color: white;
+  display: grid;
+  gap: 0 24px;
+  grid-template-columns: minmax(0, 1fr) clamp(358px, 33vw, 489px);
+  grid-template-rows: 86px minmax(0, 1fr);
+  padding: 0 var(--margin) clamp(20px, 4vh, 52px);
+  pointer-events: none;
+}
+#garage :is(button, a, select),
+#garage-stage,
+.garage-menu {
+  pointer-events: auto;
+}
+.garage-top {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+#garage-back {
+  background: #ffffff10;
+  border: 1px solid var(--line);
+  padding: 0 15px;
+}
+#garage-back:hover {
+  background: #ffffff23;
+}
+#garage-back span {
+  font-size: 20px;
+}
+.garage-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 900;
+  font-size: 21px;
+  letter-spacing: -0.7px;
+  font-style: italic;
+  text-transform: uppercase;
+}
+.garage-logo i {
+  width: 30px;
+  height: 24px;
+  background: linear-gradient(
+    90deg,
+    var(--hot) 23%,
+    transparent 23% 36%,
+    var(--hot) 36% 59%,
+    transparent 59% 72%,
+    var(--hot) 72%
+  );
+  transform: skewX(-22deg);
+  border-radius: 0;
+}
+.build-tag {
+  margin-left: auto;
+  font: 700 14px monospace;
+  letter-spacing: 1px;
+  color: var(--sub);
+}
+.build-tag b {
+  color: var(--hot);
+}
+#garage-stage {
+  position: relative;
+  cursor: grab;
+  min-height: 0;
+  touch-action: none;
+}
+#garage-stage:active {
+  cursor: grabbing;
+}
+.garage-title {
+  position: absolute;
+  top: 5%;
+  left: 0;
+  pointer-events: none;
+}
+#part-type {
+  color: #ff8c95;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+#part-title {
+  margin: 6px 0 16px;
+  font-size: clamp(35px, 4.15vw, 80px);
+  font-style: italic;
+  font-weight: 850;
+  line-height: 1.02;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+}
+#part-stats,
+.spec-strip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#part-stats span {
+  font-size: 13px;
+  font-weight: 600;
+  background: #10151d90;
+  border: 1px solid var(--line);
+  padding: 6px 11px;
+  border-radius: 6px;
+}
+.spec-strip {
+  position: absolute;
+  bottom: 3%;
+  width: 100%;
+  justify-content: center;
+  color: var(--sub);
+  font-size: 13px;
+}
+#garage #turn {
+  font-size: 12px;
+  height: 32px;
+  background: #161c2acc;
+  border: 1px solid var(--line);
+  gap: 7px;
+  color: white;
+}
+#turn:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: #78879a;
+  border-radius: 50%;
+}
+#turn[aria-pressed='true']:before {
+  background: #ff4658;
+  box-shadow: 0 0 9px #fc223b;
+}
+.garage-menu {
+  align-self: center;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #121721ed;
+  box-shadow: 0 15px 55px #03091946;
+  max-height: 100%;
+  overflow: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.garage-heading,
+.garage-total,
+#kit-count,
+.part-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.garage-heading {
+  margin: 0 0 17px;
+}
+.garage-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.55px;
+}
+.garage-heading span,
+#total-label {
+  font: 600 11px system-ui;
+  color: var(--sub);
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+#parts-list {
+  display: grid;
+  gap: 7px;
+}
+.part-row {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #ffffff0a;
+  padding: 0 2px 0 0;
+  min-height: 60px;
+}
+.part-row.looking {
+  background: #bb293b29;
+  border-color: #ff4658;
+}
+.part-row:hover {
+  background: #ffffff12;
+}
+.part-row button,
+.part-row button[aria-pressed='true'] {
+  flex: 1;
+  height: 100%;
+  text-align: left;
+  background: none;
+  border-radius: 10px;
+  justify-content: start;
+  padding: 10px 8px 10px 12px;
+  gap: 11px;
+}
+.part-row span {
+  display: grid;
+  gap: 4px;
+}
+.part-row small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--sub);
+}
+.part-row strong {
+  font-size: 14px;
+  font-weight: 670;
+}
+.part-row button b {
+  font-size: 14px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.part-row svg {
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.looking svg {
+  color: #ff8290;
+}
+.part-row a {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 38px;
+  border-radius: 10px;
+}
+.part-row a:hover {
+  background: #ffffff19;
+}
+.part-row a svg {
+  width: 21px;
+  height: 21px;
+}
+.part-info {
+  padding: 13px 0 15px;
+  min-height: 115px;
+  border-bottom: 1px solid var(--line);
+}
+#part-note,
+#price-note {
+  color: var(--sub);
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.47;
+}
+#price-note {
+  font-size: 11px;
+  margin-top: 10px;
+}
+#kit-count {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#quantity {
+  background: #252c3b;
+  color: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px;
+  cursor: pointer;
+}
+.garage-total {
+  padding-top: 15px;
+  gap: 8px;
+}
+#subtotal {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  display: block;
+}
+#watch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: #de1e39;
+  color: #fff;
+  font-weight: 750;
+  text-decoration: none;
+  padding: 15px 18px;
+  white-space: nowrap;
+  font-size: 15px;
+}
+#watch:hover {
+  background: #f22544;
+}
+@media (max-height: 780px) {
+  #garage {
+    grid-template-rows: 64px minmax(0, 1fr);
+    padding-bottom: 16px;
+  }
+  .garage-menu {
+    padding: 14px;
+  }
+  .part-row {
+    min-height: 51px;
+  }
+  .part-row button,
+  .part-row button[aria-pressed='true'] {
+    padding-block: 7px;
+  }
+  .part-info {
+    min-height: 0;
+  }
+  .garage-heading {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 790px) and (orientation: portrait), (max-width: 650px) {
+  #garage {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: 56px minmax(185px, 37dvh) minmax(0, 1fr);
+    padding: 0;
+    gap: 0;
+  }
+  .garage-top {
+    gap: 14px;
+    padding: 0 14px;
+  }
+  .garage-logo {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .garage-logo i {
+    width: 19px;
+    height: 16px;
+  }
+  .build-tag {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  #garage-back {
+    height: 34px;
+    font-size: 12px;
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .garage-title {
+    left: 18px;
+    top: 0;
+  }
+  #part-type {
+    font-size: 10px;
+  }
+  #part-title {
+    font-size: clamp(24px, 6vw, 37px);
+    margin: 3px 0 6px;
+  }
+  #part-stats {
+    gap: 4px;
+  }
+  #part-stats span {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .spec-strip {
+    font-size: 11px;
+    bottom: 5px;
+  }
+  #garage #turn {
+    height: 25px;
+    font-size: 11px;
+  }
+  .garage-menu {
+    align-self: stretch;
+    padding: 12px 14px 0;
+    border-radius: 19px 19px 0 0;
+  }
+  .garage-heading {
+    margin: 0 0 9px;
+  }
+  .garage-heading h2 {
+    font-size: 16px;
+  }
+  #parts-list {
+    gap: 5px;
+  }
+  .part-row button,
+  .part-row button[aria-pressed='true'] {
+    padding: 6px 7px 6px 10px;
+  }
+  .part-row {
+    min-height: 45px;
+  }
+  .part-row span {
+    gap: 0;
+  }
+  .part-row strong,
+  .part-row button b {
+    font-size: 13px;
+  }
+  .part-info {
+    padding: 10px 0;
+    min-height: 0;
+  }
+  #part-note {
+    font-size: 12px;
+  }
+  .garage-total {
+    padding: 9px 2px;
+    position: sticky;
+    bottom: 0;
+    background: #121721;
+    box-shadow: 0 -5px 10px #121721bb;
+  }
+  #subtotal {
+    font-size: 23px;
+  }
+  #watch {
+    font-size: 14px;
+    padding: 12px 18px;
+  }
+  #price-note {
+    margin: 3px 0 12px;
+  }
+}
+@media (max-width: 380px) {
+  .build-tag {
+    display: none;
+  }
+  #actions #upgrade {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 560px) and (min-width: 651px) {
+  #garage {
+    --margin: 14px;
+    grid-template-rows: 50px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  .garage-title {
+    top: 0;
+  }
+  #part-title {
+    font-size: 24px;
+    margin-block: 3px 6px;
+  }
+  #part-stats span {
+    padding: 4px;
+    font-size: 10px;
+  }
+  .garage-total {
+    position: sticky;
+    bottom: -14px;
+    padding: 9px 0;
+    background: #121721;
+  }
+}
+#motor-price {
+  width: 89px;
+  margin: 0;
+  background: #252c3b;
+  border: 1px solid var(--line);
+  color: white;
+  border-radius: 7px;
+  height: 33px;
+  cursor: text;
+  padding-inline: 7px;
+  user-select: text;
+}
+#motor-price::placeholder {
+  color: var(--sub);
+}
+#kit-count {
+  gap: 5px;
+}
+@media (max-width: 365px) {
+  #motor-price {
+    width: 70px;
+  }
+  #quantity {
+    padding: 4px;
+  }
+  #kit-count {
+    font-size: 11px;
+  }
+}

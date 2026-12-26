@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+const url = 'http://127.0.0.1:4173/cart-upgrade/'
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-unsafe-webgpu'],
+})
+try {
+  for (const viewport of [
+    { width: 1280, height: 850 },
+    { width: 390, height: 844 },
+  ]) {
+    console.log('Testing', viewport)
+    const page = await browser.newPage({ viewport })
+    page.setDefaultTimeout(45000)
+    const problems = []
+    page.on('pageerror', (err) => problems.push(err.message))
+    page.on('response', (response) => {
+      if (response.status() >= 400) problems.push(response.url())
+    })
+    const fallback = viewport.width === 390
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') problems.push(msg.text().slice(0, 500))
+    })
+    await page.goto(url + (fallback ? '?renderer=webgl' : ''))
+
+    await page.waitForSelector('#loading', { state: 'hidden' })
+    const backend = await page.getAttribute('html', 'data-renderer')
+    console.log('Renderer:', backend)
+    if (fallback) assert.equal(backend, 'WebGL 2')
+    else assert.ok(['WebGPU', 'WebGL 2'].includes(backend))
+    await page.click('button[data-mode="wire"]')
+    await page.waitForSelector('#cover')
+    await page.click('button[data-mode="model"]')
+    await page.click('#upgrade')
+    await page.waitForSelector('#garage')
+    assert.equal(new URL(page.url()).searchParams.get('garage'), '1')
+    assert.equal(await page.locator('.part-row a').count(), 4)
+    await page.fill('#motor-price', '50.25')
+    await page.locator('.part-row button').last().click()
+    assert.equal(await page.textContent('#subtotal'), '$499.22')
+    await page.click('#watch')
+    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 0.2)
+    assert.equal(await page.inputValue('#pack'), '13882')
+    assert.equal(await page.getAttribute('#voice', 'aria-pressed'), 'true')
+    await page.click('#voice')
+    assert.equal(await page.getAttribute('#voice', 'aria-pressed'), 'false')
+    await page.selectOption('#chapters', { index: 6 })
+    await page.waitForFunction(() => document.querySelector('#scene-title').textContent.includes('Twin'))
+    await page.selectOption('#pack', '80042')
+    await page.waitForFunction(() => document.querySelector('#scene-title').textContent.includes('lithium'))
+    await page.click('#close-film')
+    await page.waitForSelector('#garage')
+    await page.click('#garage-back')
+    await page.waitForSelector('#upgrade')
+    assert.equal(new URL(page.url()).pathname, '/cart-upgrade/')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    assert.deepEqual(problems, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

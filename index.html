@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Cart Upgrade · 12V Ride-On</title>
+    <meta
+      name="description"
+      content="Explore a 3D ride-on truck, compare upgrade parts and watch a narrated 24V conversion concept."
+    />
+    <link rel="stylesheet" href="viewer.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 32" aria-hidden="true">
+          <path d="M11 3h9L9 29H0zM23 3h8L20 29h-8zM34 3h6L29 29h-6z" /></svg
+        >Cart Upgrade
+      </div>
+      <nav aria-label="View mode">
+        <button data-mode="model" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" /></svg>Model
+        </button>
+        <button data-mode="components" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg
+          >Components
+        </button>
+        <button data-mode="wire" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2 2 18l10 4 10-4zM2 18l10-5 10 5M12 2v11m0 9v-9M2 18 12 2l10 16" /></svg
+          >Wireframe
+        </button>
+      </nav>
+      <div id="actions">
+        <a id="upgrade" href="?garage=1"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M5 19l7-7 7 7" /></svg>Upgrade
+          Garage</a
+        >
+        <button id="download" aria-label="Export stock GLB" title="Download assembled GLB">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+          ><span>Export GLB</span>
+        </button>
+      </div>
+    </header>
+    <main id="stage" aria-label="Interactive truck. Drag to rotate, pinch or scroll to zoom.">
+      <div id="loading">Loading model…</div>
+    </main>
+    <aside id="legend" hidden>
+      <button data-system="Power"><i></i>Power</button>
+      <button data-system="Drive"><i></i>Drive</button>
+      <button data-system="Frame"><i></i>Frame</button>
+      <button data-system="Interior"><i></i>Interior</button>
+      <select id="parts" aria-label="Isolate part">
+        <option value="">All parts</option>
+      </select>
+    </aside>
+    <div id="inspection" hidden>
+      <div id="mechanical" hidden>
+        <button id="under">Rear drive</button>
+        <button id="cockpit">Footwell</button>
+      </div>
+      <div id="wiring" hidden>
+        <select id="route" aria-label="Trace wiring">
+          <option value="">All wiring routes</option>
+          <option value="manual">Manual connections only</option>
+        </select>
+        <div id="route-note" aria-live="polite"></div>
+      </div>
+    </div>
+    <button id="cover" hidden>
+      <svg viewBox="0 0 24 24">
+        <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+        <circle cx="12" cy="13" r="4" /></svg
+      >Cover angle
+    </button>
+    <div id="selection" hidden>
+      <span aria-live="polite"></span><button title="Clear selection" aria-label="Clear selection">×</button>
+    </div>
+    <footer>
+      <div class="label">
+        <small>BEST CHOICE PRODUCTS <span id="backend"></span></small>
+        <h1>12V Ride-On</h1>
+      </div>
+      <div class="tools">
+        <button id="out" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+        </button>
+        <button id="in" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14" /></svg>
+        </button>
+        <div class="divider"></div>
+        <button id="spin" aria-pressed="false" aria-label="Auto rotate" title="Auto rotate">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 8c-7 2-7 7 1 9m8 0c8-2 8-7 1-9M7 4h10v10H7zM12 20l4-3-4-3" />
+          </svg>
+        </button>
+        <button id="lights" aria-label="Toggle headlights" aria-pressed="false" title="Toggle headlights">
+          <svg viewBox="0 0 24 24"><path d="M15 5c10 2 10 12 0 14h-4V5zM2 7h5m-5 5h5m-5 5h5" /></svg>
+        </button>
+        <button id="reset" aria-label="Reset view" title="Reset view">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+        </button>
+      </div>
+      <label class="spread"
+        ><svg viewBox="0 0 24 24">
+          <path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M9 9l-5-5m11 5 5-5M9 15l-5 5m11-5 5 5" /></svg
+        >Explode<input id="explode" type="range" min="0" max="100" value="0"
+      /></label>
+    </footer>
+
+    <section id="garage" aria-label="Upgrade garage" hidden>
+      <div class="garage-top">
+        <button id="garage-back"><span aria-hidden="true">←</span> Back</button>
+        <div class="garage-logo"><i></i>Upgrade Garage</div>
+        <span class="build-tag">12V <b>→</b> 24V</span>
+      </div>
+      <div id="garage-stage">
+        <div class="garage-title">
+          <small id="part-type"></small>
+          <h2 id="part-title"></h2>
+          <div id="part-stats"></div>
+        </div>
+        <div class="spec-strip">
+          <span id="drag-note">↔ Drag to rotate</span>
+          <button id="turn" aria-pressed="true" title="Toggle turntable">Auto spin</button>
+        </div>
+      </div>
+      <div class="garage-menu">
+        <div class="garage-heading">
+          <h2>Build sheet</h2>
+          <span>USD</span>
+        </div>
+        <div id="parts-list"></div>
+        <div class="part-info">
+          <p id="part-note"></p>
+          <div id="kit-count">
+            <label for="motor-price">$/kit</label
+            ><input
+              type="number"
+              min="0.01"
+              max="99999"
+              step="0.01"
+              placeholder="Quote"
+              id="motor-price"
+              inputmode="decimal"
+              aria-label="Motor price per kit in US dollars"
+            /><label for="quantity">Qty</label
+            ><select id="quantity">
+              <option value="2">2 × single</option>
+              <option value="1">1 × pair</option>
+            </select>
+          </div>
+        </div>
+        <div class="garage-total">
+          <div>
+            <span id="total-label">Parts subtotal</span><output id="subtotal" aria-live="polite"></output>
+          </div>
+          <a id="watch" href="?upgrade=1"><span aria-hidden="true">▶</span> Play upgrade</a>
+        </div>
+        <p id="price-note"></p>
+      </div>
+    </section>
+    <section id="film" hidden aria-label="24V upgrade animation">
+      <div class="film-top">
+        <button id="close-film" title="Return to previous view">
+          <span aria-hidden="true">←</span> Back
+        </button>
+        <strong><b>///</b> 24V <span>conversion</span></strong>
+        <select id="pack" aria-label="Battery option">
+          <option
+            data-audio="media/upgrade-80042.mp3"
+            data-transcript="media/upgrade-80042.txt"
+            value="80042"
+          >
+            12 Ah lithium
+          </option>
+          <option
+            data-audio="media/upgrade-13882.mp3"
+            data-transcript="media/upgrade-13882.txt"
+            value="13882"
+          >
+            Twin 12V kit
+          </option>
+        </select>
+        <button id="tune">Estimates</button>
+        <button id="voice" aria-pressed="true" title="Mute narration">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="waves" d="M15 8a6 6 0 010 8m3-11a10 10 0 010 14" />
+            <path class="silent" d="m16 9 6 6m0-6-6 6" /></svg
+          ><span>Voice</span>
+        </button>
+      </div>
+      <article id="shot">
+        <div>
+          <small id="scene-no"></small>
+          <h2 id="scene-title"></h2>
+          <p id="scene-note"></p>
+        </div>
+        <div id="velocity"><strong id="speed"></strong> mph<small id="speed-label"></small></div>
+      </article>
+      <div class="film-bottom">
+        <div id="readouts"></div>
+        <div id="transport">
+          <div id="marks"></div>
+          <input id="seek" aria-label="Animation time" type="range" min="0" value="0" step="0.05" />
+          <div class="controls">
+            <button id="prev" title="Previous chapter" aria-label="Previous chapter">|◀</button>
+            <button id="play" aria-label="Pause" title="Pause">Ⅱ</button>
+            <button id="next" title="Next chapter" aria-label="Next chapter">▶|</button>
+            <output id="clock"></output><span id="hint">Pause to orbit</span>
+            <a id="transcript" title="Download narration transcript" aria-label="Download transcript" download
+              ><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3" /></svg
+            ></a>
+            <select id="chapters" aria-label="Choose chapter"></select>
+          </div>
+        </div>
+      </div>
+    </section>
+    <dialog id="assumptions">
+      <div class="dialog-top">
+        <strong>24V planning assumptions</strong><button id="dismiss" aria-label="Close estimates">×</button>
+      </div>
+      <p>
+        These editable examples drive the animation. They are not test data or speed recommendations. Wheel
+        RPM, torque and range depend on the actual load and gearing.
+      </p>
+      <div id="results"></div>
+      <fieldset id="parameters"><legend>Scenario inputs</legend></fieldset>
+      <button id="defaults">Restore example values</button>
+      <details>
+        <summary>How estimates work</summary>
+        <p>
+          Road speed uses loaded motor RPM ÷ reduction × tire circumference. Combined wheel torque uses two
+          motors × launch torque × reduction × efficiency. Initial acceleration uses wheel force minus rolling
+          resistance, divided by total mass. Acceleration tapers to zero at the example speed. No traction,
+          slope, thermal or current limits are simulated.
+        </p>
+        <p>
+          Runtime uses nominal Wh × usable fraction ÷ average battery watts. The lithium charging figure is 12
+          Ah ÷ 2 A before taper, not a timer setting. The kit's five hours is seller guidance only. No
+          verified cycle life is available.
+        </p>
+      </details>
+      <details open>
+        <summary>Fit and electrical checks</summary>
+        <p id="pack-check"></p>
+        <p>
+          The motor photo gives an 18 mm bore and conflicting overall dimensions. Check axle, splines,
+          carrier, clearance and quantity. The receiver photo says 40 A max. Verify both motors’ continuous
+          and startup demand against the board and the battery’s discharge limits, including surge duration.
+        </p>
+        <p>
+          Verify soft start, parent stop, steering voltage and paired transmitter. Retained 12V loads need
+          compatible supply and control outputs. A DC-rated fuse near battery positive must protect the wire
+          and connectors while allowing verified startup current. No fuse value has been selected.
+        </p>
+      </details>
+      <details>
+        <summary>Products and references</summary>
+        <div id="references"></div>
+      </details>
+    </dialog>
+    <script src="viewer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.650 --> 00:00:08.575
+Best Choice Products rates this 12V truck at 2.8 mph. Watch the wheels as the truck slows to a stop.
+
+00:00:11.650 --> 00:00:18.950
+Lifting the seat reveals the original battery, controller and wiring harness. Their positions are approximate.
+
+00:00:21.650 --> 00:00:28.025
+Watch the red connector separate. The manual shows this plug, but the cable route is an estimate.
+
+00:00:30.650 --> 00:00:37.550
+The original pack stores 54 watt-hours. Check the actual tray, restraint and space under the seat.
+
+00:00:40.650 --> 00:00:47.025
+With the rear wheels out of the way, you can see both drive hubs. The motor leads separate from the harness.
+
+00:00:49.650 --> 00:00:56.150
+The axle slides out. Both gearboxes leave the carrier, exposing the original mounting points.
+
+00:00:58.650 --> 00:01:10.625
+Each motor is advertised at 280 W and 25,000 RPM. The gearbox has four stages and an 18 mm bore. Verify the kit quantity.
+
+00:01:13.650 --> 00:01:20.800
+This is a trial fit. Check the axle diameter, wheel couplers, carrier and clearance around both motors.
+
+00:01:23.650 --> 00:01:30.175
+The original controller and its wiring lift away. We still need to check whether the new connectors match.
+
+00:01:32.650 --> 00:01:41.925
+The RM version differs. Confirm remote pairing, soft start, emergency stop and steering voltage. This handset is illustrative.
+
+00:01:44.650 --> 00:01:52.300
+The board lists 40 A as a maximum. Verify that it can handle both motors at startup and under sustained load.
+
+00:01:55.650 --> 00:02:04.075
+This kit includes two 12V batteries, a Power Wheels style plug and a charger. Capacity and chemistry are unconfirmed.
+
+00:02:08.650 --> 00:02:20.450
+The 152 × 152 × 95 mm pack exceeds the modeled seat gap by 4 mm before the leads. Measure the real truck.
+
+00:02:24.650 --> 00:02:32.800
+The fuse holder is illustrative. Fuse selection depends on the actual wiring, connectors and verified current profile.
+
+00:02:35.650 --> 00:02:44.825
+Steering, lights and audio need compatible supplies and controls. The diagram shows their roles, without specifying pin connections.
+
+00:02:47.650 --> 00:02:55.725
+The raised seat illustrates the clearance issue. Mounts, restraints, braking and the parent override still need verification.
+
+00:02:58.650 --> 00:03:08.700
+Compare the simulation with the stock 2.8 mph. Torque and acceleration are launch estimates. Open Estimates to try different inputs.

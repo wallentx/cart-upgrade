@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.img2threejs/
+.dev/
+ride-on.html
+ride-on.glb
+upgrade-parts.glb
+previews/

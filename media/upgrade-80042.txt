@@ -1,0 +1,52 @@
+24V conversion · 12 Ah lithium
+
+00:00 · Stock 12V run
+Best Choice Products rates this twelve volt truck at two point eight miles per hour. Watch the wheels as the truck slows to a stop.
+
+00:11 · Lift the seat
+Lifting the seat reveals the original battery, controller and wiring harness. Their positions are approximate.
+
+00:21 · Isolate the 12V pack
+Watch the red connector separate. The manual shows this plug, but the cable route is an estimate.
+
+00:30 · Remove the stock battery
+The original pack stores fifty four watt hours. Check the actual tray, restraint and space under the seat.
+
+00:40 · Release the rear wheels
+With the rear wheels out of the way, you can see both drive hubs. The motor leads separate from the harness.
+
+00:49 · Withdraw the axle
+The axle slides out. Both gearboxes leave the carrier, exposing the original mounting points.
+
+00:58 · RS775 × FY750
+Each motor is advertised at two hundred and eighty watts and twenty five thousand R P M. The gearbox has four stages and an eighteen millimeter bore. Verify the kit quantity.
+
+01:13 · Align the new drives
+This is a trial fit. Check the axle diameter, wheel couplers, carrier and clearance around both motors.
+
+01:23 · Unplug the stock receiver
+The original controller and its wiring lift away. We still need to check whether the new connectors match.
+
+01:32 · HY2005RX-24V/40A
+The R M version differs. Confirm remote pairing, soft start, emergency stop, and steering voltage. This handset is illustrative.
+
+01:44 · Position the receiver
+The board lists forty amps as a maximum. Verify that it can handle both motors at startup and under sustained load.
+
+01:55 · 24V lithium · 12 Ah
+The seller shows a twenty nine point four volt, two amp charger and an Anderson style plug. Verify the surge limit of the thirty amp battery management system.
+
+02:08 · Check the battery bay
+The case measures two hundred sixteen by one hundred seven by one hundred fourteen millimeters. It exceeds the modeled seat gap by twenty three millimeters, before the handle or leads. Measure the real truck.
+
+02:24 · Protect the positive lead
+The fuse holder is illustrative. Fuse selection depends on the actual wiring, connectors and verified current profile.
+
+02:35 · Keep the 12V loads separate
+Steering, lights and audio need compatible supplies and controls. The diagram shows their roles, without specifying pin connections.
+
+02:47 · Return the axle, wheels and seat
+The raised seat illustrates the clearance issue. Mounts, restraints, braking and the parent override still need verification.
+
+02:58 · 24V concept run
+Compare the simulation with the stock two point eight miles per hour. Torque and acceleration are launch estimates. Open Estimates to try different inputs.
