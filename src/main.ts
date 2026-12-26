@@ -521,6 +521,7 @@ async function init() {
       url.hash = view
     } else {
       for (const key of ['pack', 'upgrade', 'garage', 'drive']) url.searchParams.delete(key)
+      if (view !== 'drive') url.searchParams.delete('motor')
       if (view !== 'model') url.searchParams.set(view === 'film' ? 'upgrade' : view, '1')
       if (view !== 'model' && chosen === '13882') url.searchParams.set('pack', chosen)
     }

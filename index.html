@@ -124,9 +124,13 @@
         <button id="drive-pause" title="Pause or resume (P)">Pause</button>
       </div>
       <div class="drive-options">
-        <button id="drive-power" aria-pressed="false" aria-label="Toggle 24V upgrade">
-          <span>Stock</span><span>24V <small>est.</small></span>
-        </button>
+        <div class="motor-select" role="group" aria-label="Drive motor">
+          <button data-motor="stock" aria-pressed="true" title="Stock · rated 2.8 mph">Stock</button>
+          <button data-motor="24v" id="drive-power" aria-pressed="false">24V <small>est.</small></button>
+          <button data-motor="ebike" id="drive-bike" aria-pressed="false" title="72V e-bike · arcade only">
+            <svg viewBox="0 0 16 22" aria-hidden="true"><path d="M9 1 1 13h6l-1 8 9-13H9z" /></svg>E-bike
+          </button>
+        </div>
         <div>
           <button id="drive-camera" aria-pressed="false" aria-label="Switch driving camera">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -144,6 +148,7 @@
             High
           </button>
         </div>
+        <span id="bike-spec" hidden>72V · 22 MPH · Arcade</span>
       </div>
       <div class="mini">
         <canvas

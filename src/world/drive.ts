@@ -1,11 +1,23 @@
-import { elevation, wheelPlane } from './terrain.ts'
+import { elevation } from './terrain.ts'
+import { createSuspension } from './suspension.ts'
 import { createPowertrain } from './powertrain.ts'
 import { mph, type Pack } from '../upgrade/scenario.ts'
 import * as T from 'three/webgpu'
 import { createDriver, type Portrait } from '../driver/driver.ts'
 import { createRideOnModel } from '../model.ts'
-import { advance, freshRide, grace, resetRide, shift, upgrade, type Ride } from './driving.ts'
-import { home, houses, hits, obstacles, spawn, street, surface } from './plan.ts'
+import {
+  advance,
+  freshRide,
+  grace,
+  resetRide,
+  shift,
+  upgrade,
+  bikeSpeed,
+  motors,
+  type Motor,
+  type Ride,
+} from './driving.ts'
+import { curbs, home, houses, hits, obstacles, spawn, street, surface } from './plan.ts'
 import { neighborhood } from './neighborhood.ts'
 import { Kit } from './kit.ts'
 import './drive.css'
@@ -57,30 +69,17 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
   const driver = createDriver(vehicle, portrait)
   const body = new T.Group()
   const powertrain = createPowertrain(vehicle)
-  body.add(vehicle.root, driver.root, powertrain.root)
+  body.add(vehicle.root, driver.root, powertrain.root, powertrain.bike)
   // The cached shadow map contains stationary scenery only.
   body.traverse((o) => {
     o.castShadow = false
   })
   car.add(body)
   let seatHeight = 0
-  function configure(upgraded: boolean, pack: Pack) {
-    seatHeight = powertrain.select(upgraded, pack)
+  function configure(motor: Motor, pack: Pack) {
+    seatHeight = powertrain.select(motor, pack)
   }
-  for (const wheel of [null, ...vehicle.wheels]) {
-    const pad = new T.Mesh(
-      new T.PlaneGeometry(wheel ? 0.27 : 1.36, wheel ? 0.32 : 1.77),
-      new T.MeshBasicMaterial({
-        map: contact,
-        transparent: true,
-        depthWrite: false,
-        opacity: wheel ? 0.82 : 0.68,
-      }),
-    )
-    pad.position.set((wheel?.position.x ?? 0) * 0.096, 0.003, (wheel?.position.z ?? 0) * 0.1)
-    pad.rotation.x = -pi / 2
-    car.add(pad)
-  }
+  const settle = createSuspension(car, body, vehicle, contact)
   const police = patrol()
   scene.add(car, world, police.body, light, light.target, new T.HemisphereLight(0xfffcf2, 0x95947e, 1.05))
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -93,22 +92,8 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
       light.position.set(c.x + 19, 32, c.z + 14)
       light.shadow.needsUpdate = true
     }
-    const ground = wheelPlane(c.x, c.z, c.yaw)
-    car.position.set(c.x, ground.y + 0.005, c.z)
-    car.rotation.set(ground.pitch, c.yaw, ground.roll, 'YXZ')
-    // Keep the tires planted while the sprung body responds to load.
-    body.rotation.set(c.pitch, 0, c.roll)
-    vehicle.steering.rotation.order = 'XYZ'
+    const ground = settle(c)
     vehicle.steering.rotation.y = c.steer * 0.63
-    for (const wheel of vehicle.wheels) {
-      const [wx, wy, wz] = wheel.userData.origin
-      wheel.position.y =
-        wy +
-        (wz * 0.1 * c.pitch - wx * 0.096 * c.roll + Math.sign(wz * wx) * ground.twist) / vehicle.root.scale.y
-      wheel.rotation.order = 'YXZ'
-      wheel.rotation.x = c.travel / 0.13786
-      if (vehicle.knuckles.includes(wheel)) wheel.rotation.y = c.steer
-    }
     driver.pose(c.steer, c.travel, c.speed, seatHeight)
     police.body.visible = c.warning === 'street'
     if (police.body.visible) {
@@ -139,9 +124,10 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
       z = Math.cos(angle)
     const aspect = innerWidth / innerHeight
     camera.aspect = aspect
-    camera.fov = aspect < 0.8 ? 66 : aspect > 1.9 ? 54 : 58
+    const rush = reduceMotion ? 0 : T.MathUtils.smoothstep(Math.abs(c.speed), upgrade.speed, bikeSpeed)
+    camera.fov = (aspect < 0.8 ? 66 : aspect > 1.9 ? 54 : 58) + rush * 9
     camera.updateProjectionMatrix()
-    const length = front ? (aspect < 0.8 ? 2.14 : 1.93) : aspect < 0.8 ? 3.02 : 2.65
+    const length = front ? (aspect < 0.8 ? 2.14 : 1.93) : (aspect < 0.8 ? 3.02 : 2.65) + rush * 0.6
     let distance = length
     // Shorten the boom before it would enter a fence, a tree or a house.
     for (let d = 0.45; d < length; d += 0.094) {
@@ -174,7 +160,7 @@ function createCourse(environment: T.Texture | null, contact: T.Texture, portrai
       )
       camera.lookAt(new T.Vector3(aspect < 1 ? 0.21 : 1.15, 1.26, -0.216).lerp(look, blend))
     }
-    camera.position.y += ground.y
+    camera.position.y += ground.y + c.heave
     dome.position.copy(camera.position)
   }
   return {
@@ -214,14 +200,13 @@ export function mapDraw(ctx: CanvasRenderingContext2D, c: Ride) {
   for (const h of houses) rect(h.x - 2.66, Math.min(h.z, 14), h.x + 2.66, Math.max(h.z, 14), '#e0daca')
   rect(-82, street.near - street.walk, 82, street.far + street.walk, '#d0cfc5')
   rect(-82, street.near, 82, street.far, '#535b66')
+  for (const b of curbs) rect(b.x - b.w / 2, b.z - 0.25, b.x + b.w / 2, b.z + 0.25, '#efe8d5')
   for (const b of obstacles) {
     if (b.kind === 'tree') {
       ctx.beginPath()
       ctx.arc(px(b.x), py(b.z), 3.8, 0, 2 * pi)
       ctx.fillStyle = '#355c43'
       ctx.fill()
-    } else if (b.kind === 'curb') {
-      rect(b.x - b.w / 2, b.z - 0.25, b.x + b.w / 2, b.z + 0.25, '#efe8d5')
     } else if (b.kind === 'deck') {
       rect(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, '#886145')
     } else if (b.kind === 'house' || b.kind === 'fence') {
@@ -338,7 +323,9 @@ export function createDrive(
   const range = el('drive-range'),
     direction = el('drive-direction'),
     hint = el('pedal-hint')
-  const power = el('drive-power')
+  const motorButtons = motors.map(
+    (motor) => page.querySelector<HTMLButtonElement>(`[data-motor="${motor}"]`)!,
+  )
   // Update the switches in their input handlers. Replacing their contents
   // every frame can interrupt pointer activation on slow renderers.
   function updateSwitches() {
@@ -348,19 +335,16 @@ export function createDrive(
     range.textContent = state.low ? 'Low' : 'High'
     redraw = true
   }
-  function configure() {
-    course?.configure(state.upgraded, selected)
-    power.setAttribute('aria-pressed', String(state.upgraded))
-    power.title = state.upgraded
-      ? '24V · ' + selected + ' · estimated ' + mph(upgrade.speed).toFixed(1) + ' mph (U)'
-      : 'Stock · rated 2.8 mph (U)'
-    page.classList.toggle('upgraded', state.upgraded)
+  function selectMotor(motor: Motor) {
+    state.motor = motor
+    course?.configure(motor, selected)
+    page.dataset.motor = motor
+    for (const button of motorButtons)
+      button.setAttribute('aria-pressed', String(button.dataset.motor === motor))
+    el('bike-spec').hidden = motor !== 'ebike'
     redraw = true
   }
-  power.onclick = () => {
-    state.upgraded = !state.upgraded
-    configure()
-  }
+  motorButtons.forEach((button, i) => (button.onclick = () => selectMotor(motors[i])))
   range.onclick = () => {
     state.low = !state.low
     updateSwitches()
@@ -388,7 +372,7 @@ export function createDrive(
       return
     }
     if (!e.repeat && e.code === 'KeyU') {
-      power.click()
+      selectMotor(motors[(motors.indexOf(state.motor) + 1) % motors.length])
       return
     }
     if (!e.repeat && e.code === 'KeyH') {
@@ -458,7 +442,9 @@ export function createDrive(
           !state.stopped &&
           !held.size &&
           !fingers.size &&
-          Math.abs(state.pitch) +
+          Math.abs(state.heave) +
+            Math.abs(state.heaveRate) +
+            Math.abs(state.pitch) +
             Math.abs(state.roll) +
             Math.abs(state.rollRate) +
             Math.abs(state.pitchRate) <
@@ -520,7 +506,8 @@ export function createDrive(
     },
     open(pack: Pack) {
       course ??= createCourse(environment, shadow, portrait)
-      setCamera(new URLSearchParams(window.location.search).get('camera') === 'front')
+      const params = new URLSearchParams(window.location.search)
+      setCamera(params.get('camera') === 'front')
       active = true
       location.textContent = ''
       page.hidden = false
@@ -528,7 +515,8 @@ export function createDrive(
       Object.assign(state, freshRide())
       selected = pack
       updateSwitches()
-      configure()
+      el('drive-power').title = '24V · ' + selected + ' · estimated ' + mph(upgrade.speed).toFixed(1) + ' mph'
+      selectMotor(motors.find((m) => m === params.get('motor')) ?? 'stock')
       force = true
       slowSeconds = 0
       pause(false)

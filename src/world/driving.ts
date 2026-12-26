@@ -1,13 +1,23 @@
-import { wheelPlane } from './terrain.ts'
-import { boundary, obstacles, spawn, street, surface, type Boundary } from './plan.ts'
+import { wheelbase, wheelPlane, type WheelPlane } from './terrain.ts'
+import { boundary, obstacles, spawn, street, type Boundary } from './plan.ts'
 import { baseline, defaults, scenario } from '../upgrade/scenario.ts'
 
 export type Input = { pedal: boolean; steer: number }
 export const topSpeed = baseline.mph * 0.44704
 // Both 24V packs use the same default motor and gear assumptions.
 export const upgrade = scenario(defaults, '80042')
+// The e-bike is an arcade-only tune. These numbers never enter the parts
+// catalog, garage estimates or conversion timeline.
+export const motors = ['stock', '24v', 'ebike'] as const
+export type Motor = (typeof motors)[number]
+export const bikeSpeed = 22 * 0.44704
+const drivetrains = {
+  stock: { speed: topSpeed, acceleration: 1.52 },
+  '24v': upgrade,
+  ebike: { speed: bikeSpeed, acceleration: 7.2 },
+}
 export const grace = 8
-export const wheelbase = 0.706
+export { wheelbase }
 export function freshRide() {
   return {
     ...spawn,
@@ -15,13 +25,15 @@ export function freshRide() {
     slip: 0,
     steer: 0,
     travel: 0,
+    heave: 0,
+    heaveRate: 0,
     pitch: 0,
     pitchRate: 0,
     roll: 0,
     rollRate: 0,
     reverse: false,
     low: false,
-    upgraded: false,
+    motor: 'stock' as Motor,
     warning: null as Boundary,
     remaining: grace,
     resetCount: 0,
@@ -32,9 +44,9 @@ export function freshRide() {
 }
 export type Ride = ReturnType<typeof freshRide>
 export function resetRide(car: Ride, reason: Boundary = null) {
-  const { resetCount, upgraded, low } = car
+  const { resetCount, motor, low } = car
   Object.assign(car, freshRide(), {
-    upgraded,
+    motor,
     low,
     resetCount: resetCount + 1,
     notice: 2,
@@ -53,7 +65,7 @@ function approach(x: number, target: number, delta: number) {
 
 // Resolve the front and rear of the truck against the same shapes as the scenery.
 // Short substeps keep both discs outside even the thinnest fence. Remove only
-// inward velocity so a shallow impact carries the truck along the curb.
+// inward velocity so a shallow impact carries the truck along the obstacle.
 function move(c: Ride, dt: number) {
   const turn = (dt * c.speed * Math.tan(c.steer)) / wheelbase
   const sin = Math.sin(c.yaw + turn / 2),
@@ -109,37 +121,64 @@ function move(c: Ride, dt: number) {
   if (Math.abs(c.slip) < 1e-5) c.slip = 0
 }
 
-function step(c: Ride, input: Input, dt: number) {
+function step(c: Ride, input: Input, dt: number, ground: WheelPlane) {
   c.notice = Math.max(0, c.notice - dt)
   if (c.stopped) {
-    if (input.pedal || input.steer) return
+    if (input.pedal || input.steer) return ground
     c.stopped = false
   }
-  c.steer = approach(c.steer, input.steer * 0.53, 2.6 * dt)
+  // Limit lateral acceleration at speed. Ease off the motor while turning
+  // so a full-speed e-bike can still turn back down the street.
+  const bike = c.motor === 'ebike'
+  const lock = Math.min(0.53, Math.atan2(10 * wheelbase, c.speed * c.speed))
+  c.steer = approach(c.steer, input.steer * lock, 2.6 * dt)
   const before = c.speed
-  const turf = surface(c.x, c.z).includes('yard')
-  // Low range, turf losses, lift-off deceleration and springs are game estimates.
-  const limit = (c.upgraded ? upgrade.speed : topSpeed) * (c.low ? 0.56 : 1) * (turf ? 0.74 : 1)
-  const accel = (c.upgraded ? upgrade.acceleration : 1.52) * (turf ? 0.64 : 1)
-  const slope = wheelPlane(c.x, c.z, c.yaw).pitch
-  const gravity = 9.81 * Math.sin(slope)
+  const turf = ground.grass
+  const motor = drivetrains[c.motor]
+  const speed = bike ? (c.reverse ? 3 : motor.speed * (1 - 0.46 * Math.abs(input.steer))) : motor.speed
+  const limit = speed * (c.low ? 0.56 : 1) * (1 - 0.26 * turf)
+  const accel = motor.acceleration * (1 - 0.36 * turf)
+  const gravity = 9.81 * Math.sin(ground.pitch)
   const pull = Math.max(0.32, accel + (c.reverse ? -gravity : gravity))
-  const coast = Math.max(0.6, (turf ? 3.2 : 2.68) - Math.sign(c.speed) * gravity)
+  const retardation = bike || Math.abs(c.speed) > upgrade.speed ? 8.5 : 2.68
+  const coast = Math.max(0.6, retardation + 0.52 * turf - Math.sign(c.speed) * gravity)
   const target = input.pedal ? (c.reverse ? -limit : limit) : 0
   c.speed = approach(c.speed, target, dt * (Math.abs(target) > Math.abs(c.speed) ? pull : coast))
-  c.slip = approach(c.slip, 0, dt * (turf ? 2.2 : 4))
+  c.slip = approach(c.slip, 0, dt * (4 - 1.8 * turf))
+  const travel = c.travel
   if (c.speed || c.slip) move(c, dt)
+  const next = wheelPlane(c.x, c.z, c.yaw, c.steer)
+  const rise = next.y - ground.y
+  // Ordinary grades are already included in gravity. On a sharp step the
+  // climbing wheels consume momentum, in either gear, without killing drive.
+  const stepUp = Math.max(0, rise - 0.1 * Math.abs(c.travel - travel))
+  if (c.travel !== travel && stepUp > 0) c.speed *= Math.exp(-6 * stepUp)
+
+  // The chassis follows most of a bump immediately. Short-travel springs
+  // take up the remainder while each wheel stays at its own contact height.
+  c.heave -= 0.3 * rise
+  c.heaveRate -= (390 * c.heave + 25 * c.heaveRate) * dt
+  c.heave += c.heaveRate * dt
+  c.pitch += 0.3 * (ground.pitch - next.pitch)
+  c.roll += 0.3 * (ground.roll - next.roll)
+
   // Longitudinal load transfer (including impact), with damped body roll.
   const lateral = (c.speed * c.speed * Math.tan(c.steer)) / wheelbase
-  c.pitchRate += -1.55 * (c.speed - before) - (340 * c.pitch + 27 * c.pitchRate) * dt
+  const impulse = Math.max(-2.25, Math.min(2.25, c.speed - before))
+  c.pitchRate += -1.55 * impulse - (340 * c.pitch + 27 * c.pitchRate) * dt
   c.pitch += c.pitchRate * dt
   c.rollRate += (3.2 * lateral - 260 * c.roll - 22 * c.rollRate) * dt
   c.roll += c.rollRate * dt
   c.warning = boundary(c.x, c.z)
   c.remaining = c.warning ? c.remaining - dt : grace
-  if (c.remaining < 1e-7) resetRide(c, c.warning)
+  if (c.remaining < 1e-7) {
+    resetRide(c, c.warning)
+    return wheelPlane(c.x, c.z, c.yaw)
+  }
+  return next
 }
 export function advance(c: Ride, input: Input, seconds: number) {
-  const count = Math.ceil(seconds * 120)
-  for (let i = 0; i < count; i++) step(c, input, seconds / count)
+  const count = Math.ceil(seconds * (c.motor === 'ebike' || Math.abs(c.speed) > upgrade.speed ? 240 : 120))
+  let ground = wheelPlane(c.x, c.z, c.yaw, c.steer)
+  for (let i = 0; i < count; i++) ground = step(c, input, seconds / count, ground)
 }

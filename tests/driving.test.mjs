@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Box3 } from 'three'
-import { advance, freshRide, grace, topSpeed, resetRide, shift, upgrade } from '../src/world/driving.ts'
+import {
+  advance,
+  freshRide,
+  grace,
+  topSpeed,
+  resetRide,
+  shift,
+  upgrade,
+  motors,
+} from '../src/world/driving.ts'
 import { boundary, home, street, spawn, surface, obstacles, hits } from '../src/world/plan.ts'
 import { neighborhood } from '../src/world/neighborhood.ts'
 import { createWorkshop } from '../src/world/workshop.ts'
@@ -100,7 +109,7 @@ test('side passage provides a clear route to the fenced rear lawn and back', () 
 test('the deck blocks all three exposed sides in either gear and allows backing away', () => {
   const deck = obstacles.find((o) => o.kind === 'deck')
   assert.ok(deck)
-  for (const upgraded of [false, true]) {
+  for (const motor of motors) {
     for (const gear of [1, -1]) {
       for (const [dx, dz, half] of [
         [0, 1, deck.d / 2],
@@ -109,7 +118,7 @@ test('the deck blocks all three exposed sides in either gear and allows backing 
       ]) {
         const car = {
           ...freshRide(),
-          upgraded,
+          motor,
           x: deck.x - dx * (half + 2.5),
           z: deck.z - dz * (half + 2.5),
           yaw: Math.atan2(gear * dx, gear * dz),
@@ -179,38 +188,92 @@ test('one pedal drives the selected direction and low range limits both directio
 test('24V uses the upgrade scenario, retains momentum on switching and survives respawn', () => {
   const c = freshRide()
   move(c, 1.2, 1)
-  c.upgraded = true
+  c.motor = '24v'
   move(c, 0.1, 1)
   assert.ok(c.speed > topSpeed && c.speed < upgrade.speed)
   move(c, 0.8, 1)
   assert.equal(c.speed, upgrade.speed)
   resetRide(c)
-  assert.equal(c.upgraded, true)
+  assert.equal(c.motor, '24v')
   assert.equal(c.speed, 0)
 })
-test('curbs stop the truck, the driveway cut is clear, and a rock impact allows reversing out', () => {
-  for (const upgraded of [false, true]) {
-    const c = { ...freshRide(), x: 7, z: 14, yaw: Math.PI, upgraded }
-    move(c, 4, 1)
-    assert.ok(c.z > street.near + 0.55 && c.z < street.near + 0.6)
-    assert.equal(c.speed, 0)
-    move(c, 1, -1)
-    assert.ok(c.z > street.near + 1)
-    const rock = { ...freshRide(), x: 4.98, z: 2.5, yaw: Math.PI, upgraded }
+test('every build can climb and descend the curb in either gear', () => {
+  for (const motor of motors) {
+    for (const { heading, throttle, direction } of [
+      { heading: 0, throttle: 1, direction: 1 },
+      { heading: Math.PI, throttle: 1, direction: -1 },
+      { heading: Math.PI, throttle: -1, direction: 1 },
+      { heading: 0, throttle: -1, direction: -1 },
+    ]) {
+      const c = {
+        ...freshRide(),
+        x: 7,
+        z: street.near - direction * 1.25,
+        yaw: heading,
+        motor,
+      }
+      move(c, motor === 'ebike' ? 1.4 : 4, throttle)
+      assert.ok(
+        direction * (c.z - street.near) > 0.7,
+        `${motor} ${throttle > 0 ? 'forward' : 'reverse'} crossed the curb`,
+      )
+      assert.ok(Math.abs(c.speed) > 0.15)
+    }
+    const driveway = { ...freshRide(), z: 8, motor }
+    move(driveway, motor === 'ebike' ? 1 : 3, 1)
+    assert.ok(driveway.z > street.near, 'driveway cut remains a clear, gentler crossing')
+  }
+})
+test('straddling a curb keeps moving along it with two wheels on each height', () => {
+  for (const motor of motors) {
+    for (const { heading, throttle, direction } of [
+      { heading: Math.PI / 2, throttle: 1, direction: 1 },
+      { heading: -Math.PI / 2, throttle: 1, direction: -1 },
+      { heading: -Math.PI / 2, throttle: -1, direction: 1 },
+      { heading: Math.PI / 2, throttle: -1, direction: -1 },
+    ]) {
+      const c = {
+        ...freshRide(),
+        x: 7,
+        z: street.near,
+        yaw: heading,
+        motor,
+      }
+      const initial = wheelPlane(c.x, c.z, c.yaw)
+      assert.ok(Math.abs(initial.roll) > 0.1, 'contact patches span both sides of the curb')
+      move(c, motor === 'ebike' ? 0.97 : 2.5, throttle)
+      assert.ok(direction * (c.x - 7) > 1.5, 'truck traveled along the curb')
+      assert.ok(Math.abs(c.speed) > 0.15, 'curb did not become a horizontal wall')
+      assert.ok(
+        Math.abs(wheelPlane(c.x, c.z, c.yaw).roll + c.roll) > 0.04,
+        'body follows the unequal tire heights',
+      )
+    }
+  }
+})
+test('a rock remains a solid collision and allows reversing out', () => {
+  for (const motor of motors) {
+    const rock = { ...freshRide(), x: 4.98, z: 2.5, yaw: Math.PI, motor }
     move(rock, 4, 1)
     assert.ok(rock.z > 0.79 && rock.z < 1)
     assert.equal(rock.speed, 0)
     move(rock, 1, -1)
     assert.ok(rock.z > 1.1)
-    const cut = { ...freshRide(), z: 8, upgraded }
-    move(cut, 3, 1)
-    assert.ok(cut.z > street.near)
   }
 })
-test('a glancing curb collision retains tangential movement and deflects the body', () => {
-  const c = { ...freshRide(), x: 7, z: street.near + 0.48, yaw: 2.1, speed: topSpeed }
+test('a glancing deck impact preserves tangential travel', () => {
+  const deck = obstacles.find((o) => o.kind === 'deck')
+  assert.ok(deck)
+  const c = {
+    ...freshRide(),
+    x: deck.x,
+    z: deck.z - deck.d / 2 - 0.48,
+    yaw: Math.PI - 2.1,
+    speed: topSpeed,
+  }
   move(c, 0.04, 1)
-  assert.ok(c.x > 7.02 && c.z >= street.near + 0.468 && c.z < street.near + 0.48)
+  const gap = deck.z - deck.d / 2 - c.z
+  assert.ok(c.x > deck.x + 0.02 && gap >= 0.468 && gap < 0.48)
   assert.ok(c.pitch > 0 && Math.abs(c.slip) > 0.01)
 })
 test('tire contacts follow the street grade, crown, grass and dropped driveway apron', () => {

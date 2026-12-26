@@ -315,7 +315,7 @@ function landscape() {
   }
   for (const edge of [street.near, street.far]) {
     const side = edge === street.near ? -1 : 1
-    for (const offset of [-0.28, 0, 0.072, 0.18, 0.23, street.walk - 1.23, street.walk])
+    for (const offset of [-0.28, 0, street.lip, 0.18, street.curb, street.walk - 1.23, street.walk])
       zs.add(edge + side * offset)
   }
   for (const joint of [1.99, 3.98, 5.97, 7.96, 10.26, 19.13, 21.45, 23.6, 25.75, 27.9]) {
@@ -347,7 +347,7 @@ function landscape() {
       const edge = Math.max(street.near - cz, cz - street.far)
       let material = 0
       if (edge < -0.28) material = 1
-      else if (edge < 0.23) material = edge > 0 && edge < 0.072 ? 4 : 3
+      else if (edge < street.curb) material = edge > 0 && edge < street.lip ? 4 : 3
       else if (driveClearance(cx, cz) <= 0) {
         const joint = houses.some((h) => Math.abs(h.x - cx) < 0.0091 && (cz - h.z) * h.face > 0)
         material = joint || z - zGrid[j - 1] < 0.019 ? 4 : 2

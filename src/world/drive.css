@@ -407,14 +407,12 @@ body.driving #stage {
 #drive-range {
   flex: 1;
 }
-#drive-power,
 #drive-direction {
   padding: 4px;
   gap: 0;
   font-size: 13px;
   font-weight: 700;
 }
-#drive-power span,
 #drive-direction span {
   flex: 1;
   display: flex;
@@ -425,13 +423,13 @@ body.driving #stage {
   border-radius: 25px;
   color: #c2c6d4;
 }
-#drive-power[aria-pressed='false'] span:first-child,
+.motor-select [data-motor='stock'][aria-pressed='true'],
 #drive-direction[aria-pressed='false'] span:first-child {
   color: #182233;
   background: white;
 }
-#drive-power[aria-pressed='true'] span:last-child,
-.upgraded #gear {
+#drive-power[aria-pressed='true'],
+#drive-view[data-motor='24v'] #gear {
   background: #f9c76b;
   color: #241c0e;
 }
@@ -500,4 +498,74 @@ body.driving #stage {
 
 #drive-view button > * {
   pointer-events: none;
+}
+
+.drive-options .motor-select {
+  background: #151b28ed;
+  border: 1px solid #ffffff32;
+  padding: 3px;
+  gap: 0;
+  border-radius: 28px;
+  box-shadow: 0 4px 12px #0001;
+}
+.motor-select button {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border: 0;
+  height: 32px;
+  flex: 1;
+  padding: 0 10px;
+  font-weight: 700;
+  color: #dce0eb;
+}
+#drive-bike svg {
+  fill: currentColor;
+  stroke: none;
+  height: 18px;
+  width: 13px;
+}
+#drive-bike[aria-pressed='true'],
+#drive-view[data-motor='ebike'] #gear {
+  color: #19210a;
+  background: #d2fb52;
+}
+#bike-spec {
+  background: #151b28e8;
+  border-radius: 25px;
+  padding: 7px 12px;
+  color: #d2fb52;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+#drive-view[data-motor='ebike'] #speedometer {
+  border-color: #d2fb52aa;
+}
+@media (max-width: 910px) {
+  .motor-select button {
+    padding: 0 7px;
+    height: 30px;
+    gap: 2px;
+  }
+  #drive-view .motor-select small {
+    font-size: 9px;
+  }
+  #bike-spec {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  #drive-view .motor-select small {
+    display: none;
+  }
+  .motor-select button {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  #bike-spec {
+    font-size: 10px;
+  }
 }

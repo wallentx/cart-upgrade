@@ -1,5 +1,5 @@
 // Local game metres. The garage threshold is the origin, with +Z toward the street.
-export const street = { near: 10.6, far: 18.8, walk: 2.65, limit: 22, end: 36 }
+export const street = { near: 10.6, far: 18.8, walk: 2.65, lip: 0.072, curb: 0.23, limit: 22, end: 36 }
 export const spawn = { x: 0, z: 4.86, yaw: 0 }
 export const home = { left: -5.1, right: 13.14, back: -27.8, driveWidth: 5.32, flare: 0.52 }
 export const doors = { width: 5.97, height: 2.58, depth: 6.1 }
@@ -60,7 +60,7 @@ export interface Block {
   z: number
   w: number
   d: number
-  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed' | 'rock' | 'curb' | 'deck'
+  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed' | 'rock' | 'deck'
 }
 export const obstacles: Block[] = []
 function block(kind: Block['kind'], x: number, z: number, w: number, d: number) {
@@ -73,8 +73,8 @@ for (const h of houses) {
   block('bed', h.x + h.side * 8.4, h.z - h.face * 1.57, 4.83, 1.39)
 }
 block('deck', 2.755, -13.834, 4.81, 3.63)
-// Both rendering and contact use these footprints, including the openings
-// at each driveway and the stones around the front garden.
+// Curb strips are for the minimap. The tires ride the elevation mesh here.
+export const curbs: { x: number; z: number; w: number }[] = []
 for (const face of [-1, 1]) {
   const edge = face === 1 ? street.near : street.far
   const width = home.driveWidth + 2 * home.flare
@@ -84,7 +84,7 @@ for (const face of [-1, 1]) {
     .sort((a, b) => a - b)
   let start = -56
   for (const end of [...drives.map((x) => x - width / 2), 56]) {
-    if (end > start) block('curb', (start + end) / 2, edge - face * 0.09, end - start, 0.18)
+    if (end > start) curbs.push({ x: (start + end) / 2, z: edge - (face * street.curb) / 2, w: end - start })
     start = Math.max(start, end + width)
   }
 }
@@ -127,6 +127,7 @@ export function surface(x: number, z: number) {
   if (z >= street.near && z <= street.far) return 'Street'
   if (driveClearance(x, z) <= 0) return 'Driveway'
   const edge = Math.max(street.near - z, z - street.far)
+  if (edge < street.curb) return 'Curb'
   if (edge >= street.walk - 1.23 && edge <= street.walk) return 'Sidewalk'
   if (boundary(x, z) === 'yard') return 'Neighbor’s yard'
   return z < -11.88 ? 'Backyard' : 'Front yard'

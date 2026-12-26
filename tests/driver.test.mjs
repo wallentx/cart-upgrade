@@ -13,7 +13,7 @@ test('the seated driver keeps both feet in the well and both hands on the steeri
   const grips = driver.root.children.filter((p) => p.name === 'Grip')
   assert.equal(grips.length, 2)
   for (const pack of ['80042', '13882', null]) {
-    const lift = kit.select(!!pack, pack ?? '80042')
+    const lift = kit.select(pack ? '24v' : 'stock', pack ?? '80042')
     assert.equal(kit.root.visible, !!pack)
     assert.equal(truck.root.getObjectByName('Left rear motor').visible, !pack)
     assert.equal(truck.root.getObjectByName('12V battery').visible, !pack)
@@ -49,7 +49,7 @@ test('elbows stay outside and behind the hands across the steering and seat trav
   const grips = parts('Grip')
   assert.equal(elbows.length, 2)
   for (const pack of [null, '13882', '80042']) {
-    const lift = kit.select(!!pack, pack ?? '80042')
+    const lift = kit.select(pack ? '24v' : 'stock', pack ?? '80042')
     for (const steer of [-0.53, -0.26, 0, 0.26, 0.53]) {
       truck.steering.rotation.y = steer * 0.63
       for (const travel of [-Math.PI / 10, 0, Math.PI / 10]) {
