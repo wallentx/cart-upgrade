@@ -60,7 +60,7 @@ export interface Block {
   z: number
   w: number
   d: number
-  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed' | 'rock' | 'curb'
+  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed' | 'rock' | 'curb' | 'deck'
 }
 export const obstacles: Block[] = []
 function block(kind: Block['kind'], x: number, z: number, w: number, d: number) {
@@ -72,6 +72,7 @@ for (const h of houses) {
   block('bed', h.x + h.side * 4.47, h.z - h.face * 1.62, 3.12, 1.475)
   block('bed', h.x + h.side * 8.4, h.z - h.face * 1.57, 4.83, 1.39)
 }
+block('deck', 2.755, -13.834, 4.81, 3.63)
 // Both rendering and contact use these footprints, including the openings
 // at each driveway and the stones around the front garden.
 for (const face of [-1, 1]) {

@@ -217,8 +217,6 @@ function facade(k: Kit, h: House, detail: boolean, rnd: () => number) {
   k.shade(5.28 * s, -1.08, 7, 3.9)
 
   if (detail) {
-    k.box(woodColor, 2.755 * s, 0.09, -13.834, 4.81, 0.179, 3.63)
-    for (let n = 0; n < 21; n++) k.box(0x6c4d34, (0.51 + n * 0.222) * s, 0.184, -13.834, 0.014, 0.014, 3.63)
     k.box(cream, 6.32 * s, 1.463, -11.9, 1.969, 1.283, 0.13)
     k.box(0x334853, 6.32 * s, 1.463, -11.981, 1.841, 1.139, 0.047)
     k.box(cream, 6.32 * s, 1.463, -12.016, 0.047, 1.192, 0.031)
@@ -381,6 +379,17 @@ export function neighborhood() {
   k.place()
   for (const b of obstacles) {
     if (b.kind === 'rock') k.add('rock', 0xb3a484, [b.x, elevation(b.x, b.z) + 0.063, b.z], [b.w, 0.168, b.d])
+    if (b.kind === 'deck') {
+      // Keep the boards level with the house and close the gap to the sloping yard.
+      const base = elevation(houses[0].x, houses[0].z)
+      let bottom = base
+      for (const dx of [-b.w / 2, b.w / 2])
+        for (const dz of [-b.d / 2, b.d / 2]) bottom = Math.min(bottom, elevation(b.x + dx, b.z + dz) - 0.05)
+      k.box(0x735238, b.x, (base + bottom) / 2, b.z, b.w, base - bottom, b.d)
+      k.box(woodColor, b.x, base + 0.09, b.z, b.w, 0.18, b.d)
+      for (let i = 1; i < 22; i++)
+        k.box(0x6c4d34, b.x + (i / 22 - 0.5) * b.w, base + 0.184, b.z, 0.014, 0.014, b.d)
+    }
   }
   for (const b of obstacles.filter((o) => o.kind === 'fence')) {
     const alongX = b.w > b.d,

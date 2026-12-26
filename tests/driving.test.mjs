@@ -97,6 +97,34 @@ test('side passage provides a clear route to the fenced rear lawn and back', () 
   assert.ok(c.z > 0)
   assert.equal(c.resetCount, 0)
 })
+test('the deck blocks all three exposed sides in either gear and allows backing away', () => {
+  const deck = obstacles.find((o) => o.kind === 'deck')
+  assert.ok(deck)
+  for (const upgraded of [false, true]) {
+    for (const gear of [1, -1]) {
+      for (const [dx, dz, half] of [
+        [0, 1, deck.d / 2],
+        [1, 0, deck.w / 2],
+        [-1, 0, deck.w / 2],
+      ]) {
+        const car = {
+          ...freshRide(),
+          upgraded,
+          x: deck.x - dx * (half + 2.5),
+          z: deck.z - dz * (half + 2.5),
+          yaw: Math.atan2(gear * dx, gear * dz),
+        }
+        const gap = () => (deck.x - car.x) * dx + (deck.z - car.z) * dz - half
+        move(car, 5, gear)
+        assert.ok(gap() > 0.55 && gap() < 0.59)
+        assert.equal(car.speed, 0)
+        move(car, 1.5, -gear)
+        assert.ok(gap() > 0.8)
+        assert.equal(car.resetCount, 0)
+      }
+    }
+  }
+})
 test('workshop keeps the inspection camera clear and both worlds have finite geometry', () => {
   const bay = createWorkshop()
   const camera = new PerspectiveCamera(47, 1, 0.055, 30)

@@ -222,6 +222,8 @@ export function mapDraw(ctx: CanvasRenderingContext2D, c: Ride) {
       ctx.fill()
     } else if (b.kind === 'curb') {
       rect(b.x - b.w / 2, b.z - 0.25, b.x + b.w / 2, b.z + 0.25, '#efe8d5')
+    } else if (b.kind === 'deck') {
+      rect(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, '#886145')
     } else if (b.kind === 'house' || b.kind === 'fence') {
       rect(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, '#494444')
     }
