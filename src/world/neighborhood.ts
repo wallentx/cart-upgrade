@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Kit, randomSequence } from './kit.ts'
-import { doors, home, houses, street, obstacles, posts, trees, type House } from './plan.ts'
+import { doors, home, houses, driveClearance, street, obstacles, posts, trees, type House } from './plan.ts'
+import { elevation } from './terrain.ts'
 import { type V } from '../geometry.ts'
 
 const cream = 0xe3dfcf,
@@ -121,7 +122,9 @@ function facade(k: Kit, h: House, detail: boolean, rnd: () => number) {
   const s = h.side,
     garage = doors.width,
     eave = 2.68
-  k.place(h.x, h.z, h.face > 0 ? 0 : Math.PI)
+  k.place(h.x, h.z, h.face > 0 ? 0 : Math.PI, elevation(h.x, h.z))
+  k.box(0x83776a, 0, -0.55, -5.94, garage, 1.1, 11.88)
+  k.box(0x83776a, 6.87 * s, -0.55, -7.09, 7.8, 1.1, 9.58)
   k.box(h.wall, 0, 1.34, -5.94, garage, eave, 11.88)
   k.box(h.wall, 6.87 * s, 1.34, -7.09, 7.8, eave, 9.58)
   k.box(0x9d9585, 3.9 * s, 0.093, -11.93, 13.8, 0.186, 0.24)
@@ -186,12 +189,6 @@ function facade(k: Kit, h: House, detail: boolean, rnd: () => number) {
     for (let j = 0; j < 10; j++) {
       const a = j * 0.64
       k.add(
-        'rock',
-        0xb3a484,
-        [4.983 + Math.cos(a) * 0.91, 0.063, -0.433 + Math.sin(a) * 0.663],
-        [0.273, 0.168, 0.192],
-      )
-      k.add(
         'grass',
         pick(rnd),
         [4.979 + Math.cos(a) * 0.419, 0.225, -0.427 + Math.sin(a) * 0.383],
@@ -208,10 +205,17 @@ function facade(k: Kit, h: House, detail: boolean, rnd: () => number) {
       rnd,
       j === 4 ? 0xf08a93 : 0,
     )
-  plant(k, -3.73 * s, 0.23, 1.24, rnd, 0xf78a38)
-  if (detail) plant(k, -4.32, 0.655, 1.01, rnd, 0xf07a25)
+  function shrub(x: number, z: number, scale: number) {
+    const px = h.x + x * h.face,
+      pz = h.z + z * h.face
+    k.place(0, 0, 0, elevation(px, pz))
+    plant(k, px, pz, scale, rnd, 0xf78a38)
+  }
+  shrub(-3.73 * s, 0.23, 1.24)
+  if (detail) shrub(-4.32, 0.655, 1.01)
+  k.place(h.x, h.z, h.face > 0 ? 0 : Math.PI, elevation(h.x, h.z))
   k.shade(5.28 * s, -1.08, 7, 3.9)
-  k.shade(-2.92 * s, -4.223, 3.17, 15.85)
+
   if (detail) {
     k.box(woodColor, 2.755 * s, 0.09, -13.834, 4.81, 0.179, 3.63)
     for (let n = 0; n < 21; n++) k.box(0x6c4d34, (0.51 + n * 0.222) * s, 0.184, -13.834, 0.014, 0.014, 3.63)
@@ -223,7 +227,7 @@ function facade(k: Kit, h: House, detail: boolean, rnd: () => number) {
 const woodColor = 0x987554
 
 function tree(k: Kit, x: number, z: number, size: number, rand: () => number) {
-  k.place()
+  k.place(0, 0, 0, elevation(x, z))
   const bark = 0x584133
   k.shade(x, z, 4.7 * size, 3.84 * size)
   k.shade(x, z, 1.71 * size, 1.6 * size)
@@ -282,44 +286,104 @@ function surface(color: number, rough: number, seed: number, tile: number) {
   return new T.MeshStandardMaterial({ color, map: texture, roughness: 1 })
 }
 const pi = Math.PI
+// Share vertices at road, curb, sidewalk and lawn boundaries. Extra rows
+// at the lip and slab joints preserve narrow details without a dense full grid.
+function apronX(x: number, z: number) {
+  const edge = Math.max(street.near - z, z - street.far)
+  if (edge < -0.28 || edge > 2) return x
+  for (const h of houses) {
+    if (z < street.near + 1 !== (h.face === 1)) continue
+    const delta = x - h.x,
+      dist = Math.abs(Math.abs(delta) - home.driveWidth / 2)
+    if (dist < 1.2) return x + Math.sign(delta) * home.flare * (1 - dist / 1.2) * (1 - Math.max(edge, 0) / 2)
+  }
+  return x
+}
+function landscape() {
+  const xs = new Set<number>(),
+    zs = new Set<number>()
+  for (let i = -58; i <= 58; i += 0.5) xs.add(i)
+  for (let i = -44; i <= 44; i += 0.5) zs.add(i)
+  for (const h of houses) {
+    for (const side of [-1, 1])
+      for (const dx of [0.009, home.driveWidth / 2, home.driveWidth / 2 + 0.24]) xs.add(h.x + side * dx)
+    zs.add(h.z)
+  }
+  for (const edge of [street.near, street.far]) {
+    const side = edge === street.near ? -1 : 1
+    for (const offset of [-0.28, 0, 0.072, 0.18, 0.23, street.walk - 1.23, street.walk])
+      zs.add(edge + side * offset)
+  }
+  for (const joint of [1.99, 3.98, 5.97, 7.96, 10.26, 19.13, 21.45, 23.6, 25.75, 27.9]) {
+    zs.add(joint - 0.009)
+    zs.add(joint + 0.009)
+  }
+  const xGrid = [...xs].sort((a, b) => a - b),
+    zGrid = [...zs].sort((a, b) => a - b)
+  const positions: number[] = [],
+    uv: number[] = []
+  const materials = [
+    surface(0x9f9e5b, 92, 27, 3.65),
+    surface(0x676665, 87, 18, 6),
+    surface(0xd8ccba, 40, 25, 4),
+    surface(0xaaa595, 52, 81, 4),
+    surface(0x776e61, 32, 92, 4),
+  ]
+  const cells = materials.map(() => [] as number[])
+  const cols = xGrid.length
+  for (let j = 0; j < zGrid.length; j++)
+    for (let i = 0; i < cols; i++) {
+      const z = zGrid[j],
+        x = apronX(xGrid[i], z)
+      positions.push(x, elevation(x, z), z)
+      uv.push(x / 116, z / 88)
+      if (!i || !j) continue
+      const cz = (z + zGrid[j - 1]) / 2,
+        cx = apronX((xGrid[i] + xGrid[i - 1]) / 2, cz)
+      const edge = Math.max(street.near - cz, cz - street.far)
+      let material = 0
+      if (edge < -0.28) material = 1
+      else if (edge < 0.23) material = edge > 0 && edge < 0.072 ? 4 : 3
+      else if (driveClearance(cx, cz) <= 0) {
+        const joint = houses.some((h) => Math.abs(h.x - cx) < 0.0091 && (cz - h.z) * h.face > 0)
+        material = joint || z - zGrid[j - 1] < 0.019 ? 4 : 2
+      } else if (edge >= street.walk - 1.23 && edge < street.walk) material = 2
+      const n = j * cols + i
+      cells[material].push(n - cols - 1, n - 1, n, n, n - cols, n - cols - 1)
+    }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(cells.flat())
+  let start = 0
+  cells.forEach((cell, i) => {
+    geometry.addGroup(start, cell.length, i)
+    start += cell.length
+  })
+  geometry.computeVertexNormals()
+  const ground = new T.Mesh(geometry, materials)
+  ground.name = 'Neighborhood terrain'
+  ground.receiveShadow = true
+  return ground
+}
 export function neighborhood() {
   const world = new T.Group(),
     k = new Kit(),
     rnd = randomSequence(438)
-  const ground = new T.Mesh(new T.PlaneGeometry(116, 88), surface(0x8f9d4f, 76, 27, 3.65))
-  ground.rotation.x = -pi / 2
-  ground.receiveShadow = true
-  world.add(ground)
-  const roadTex = surface(0x696966, 78, 18, 6)
-  roadTex.map!.repeat.set(19, 1.54)
-  const road = new T.Mesh(new T.PlaneGeometry(116, street.far - street.near), roadTex)
-  road.rotation.x = -pi / 2
-  road.position.set(0, 0.004, (street.far + street.near) / 2)
-  world.add(road)
-  for (const h of houses) {
-    const edge = h.face === 1 ? street.near : street.far
-    const len = Math.abs(h.z - edge)
-    k.place()
-    k.box(0xc6bfb0, h.x, -0.009, (edge + h.z) / 2, home.driveWidth, 0.031, len)
-    for (let j = 1; j < 4; j++)
-      k.box(0x837b70, h.x, 0.007, h.z + ((edge - h.z) * j) / 4, home.driveWidth, 0.001, 0.015)
-    k.box(0x968f81, h.x, 0.007, (edge + h.z) / 2, 0.014, 0.001, len)
-    facade(k, h, h === houses[0], rnd)
-  }
+  world.add(landscape())
+  for (const h of houses) facade(k, h, h === houses[0], rnd)
   k.place()
-  for (const [z, s] of [
-    [street.near, -1],
-    [street.far, 1],
-  ]) {
-    k.box(0xb3ac9d, 0, -0.003, z, 112, 0.017, 0.184)
-    for (let j = -32; j < 32; j++)
-      k.box(j % 4 === 1 ? 0xd5cfc2 : 0xcac4b7, j * 1.63, 0.001, z + s * 1.32, 1.615, 0.013, 1.247)
+  for (const b of obstacles) {
+    if (b.kind === 'rock') k.add('rock', 0xb3a484, [b.x, elevation(b.x, b.z) + 0.063, b.z], [b.w, 0.168, b.d])
   }
   for (const b of obstacles.filter((o) => o.kind === 'fence')) {
     const alongX = b.w > b.d,
       count = Math.ceil(Math.max(b.w, b.d) / 0.193)
     for (let j = 0; j < count; j++) {
       const f = (j + 0.5) / count - 0.5
+      const px = b.x + (alongX ? f * b.w : 0),
+        pz = b.z + (alongX ? 0 : f * b.d)
+      k.place(0, 0, 0, elevation(px, pz))
       k.box(
         jitter(woodColor, 0.83 + rnd() * 0.3),
         b.x + (alongX ? f * b.w : 0),
@@ -330,17 +394,20 @@ export function neighborhood() {
         alongX ? 0.059 : 0.188,
       )
     }
-    for (const y of [0.32, 1.43]) k.box(0x765235, b.x, y, b.z, b.w + 0.038, 0.081, b.d + 0.038)
   }
-  for (const [x, z] of posts) {
-    k.box(0x9c7853, x, 0.504, z, 0.103, 1.015, 0.105)
-    k.box(coal, x, 1.125, z, 0.249, 0.24, 0.414)
-    k.add('pipe', 0x333f44, [x, 1.241, z], [0.25, 0.411, 0.25], [pi / 2, 0, 0])
+  for (const post of posts) {
+    const [x, z] = post
+    const white = post === posts[0]
+    k.place(0, 0, 0, elevation(x, z))
+    k.box(white ? cream : 0x9c7853, x, 0.504, z, 0.103, 1.015, 0.105)
+    k.box(white ? cream : coal, x, 1.125, z, 0.249, 0.24, 0.414)
+    k.add('pipe', white ? cream : 0x333f44, [x, 1.241, z], [0.25, 0.411, 0.25], [pi / 2, 0, 0])
     k.box(0xd33a28, x + 0.137, 1.266, z, 0.025, 0.237, 0.039)
     k.box(0xcd2928, x + 0.14, 1.36, z + 0.056, 0.028, 0.07, 0.128)
     k.shade(x, z, 0.917, 0.829)
   }
   for (const [x, z, size] of trees) tree(k, x, z, size, rnd)
+  k.place()
   for (let i = 0; i < 150; i++) {
     const x = (rnd() - 0.5) * 108,
       z = i % 2 === 0 ? 34 + 7 * rnd() : -31 - 6 * rnd()
@@ -350,11 +417,11 @@ export function neighborhood() {
   for (let n = 0; n < 850; n++) {
     const x = 3.13 + rnd() * 9.62,
       z = -0.49 + rnd() * 8.85
-    if (z < 0.47 && x < 5.33) continue
+    if ((z < 0.47 && x < 5.33) || z > street.near - street.walk) continue
     k.add(
       'grass',
       jitter(0x889a46, 0.79 + 0.47 * rnd()),
-      [x, 0.023, z],
+      [x, elevation(x, z) + 0.023, z],
       [0.033, 0.036 + 0.056 * rnd(), 0.029],
       [0.2, rnd() * pi, 0.31],
     )
@@ -362,11 +429,15 @@ export function neighborhood() {
   for (let n = 0; n < 3400; n++) {
     const x = rnd() * 74 - 37,
       z = rnd() * 50 - 25
-    if ((z > 8.56 && z < 20.97) || houses.some((h) => Math.abs(x - h.x) < 2.72)) continue
+    if (
+      (z > street.near - street.walk && z < street.far + street.walk) ||
+      houses.some((h) => Math.abs(x - h.x) < 2.72)
+    )
+      continue
     k.add(
       'grass',
       jitter(pick(rnd), 1.07),
-      [x, 0.034, z],
+      [x, elevation(x, z) + 0.034, z],
       [0.035, 0.052 + rnd() * 0.085, 0.029],
       [0.12, rnd() * 6, 0.31],
     )

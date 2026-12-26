@@ -1,3 +1,4 @@
+import type { Portrait } from '../driver/driver.ts'
 import { buildCard } from './overview.ts'
 import type { BuildOrder } from './catalog.ts'
 import { createCompositor } from './compositor.ts'
@@ -64,6 +65,7 @@ export function createPlayer(
   shadow: T.CanvasTexture,
   exit: () => void,
   choosePack: (pack: Pack) => void,
+  portrait: Portrait,
 ) {
   const film = byId('film'),
     dialog = byId('assumptions') as HTMLDialogElement
@@ -391,7 +393,7 @@ export function createPlayer(
     start(option: Pack, build: BuildOrder) {
       order = build
       pack.value = option
-      show ??= createShow(environment, shadow)
+      show ??= createShow(environment, shadow, portrait)
       compositor ??= createCompositor(renderer, show)
       active = true
       film.hidden = false

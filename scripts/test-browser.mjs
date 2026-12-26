@@ -105,8 +105,19 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('drive'), '1')
     await page.waitForFunction(() => document.querySelector('#zone').textContent === 'Driveway')
     await page.screenshot({ path: 'test-drive-' + viewport.width + '.png' })
+    for (const selector of ['#drive-camera', '#drive-power', '#drive-range', '#drive-direction']) {
+      await tap(selector)
+      await page.waitForFunction(
+        (s) => document.querySelector(s).getAttribute('aria-pressed') === 'true',
+        selector,
+      )
+    }
+    await page.waitForFunction(() => document.querySelector('#gear').textContent === 'R')
+    await page.screenshot({ path: 'test-drive-front-' + viewport.width + '.png' })
+    await tap('#drive-direction')
+    await page.waitForFunction(() => document.querySelector('#gear').textContent === 'F')
     if (fallback) {
-      const forward = await page.locator('[data-command=forward]').boundingBox()
+      const forward = await page.locator('[data-command=pedal]').boundingBox()
       await page.mouse.move(forward.x + forward.width / 2, forward.y + forward.height / 2)
       await page.mouse.down()
     } else await page.keyboard.down('ArrowUp')

@@ -171,6 +171,28 @@ export function createWorkshop() {
   floor.position.y = -0.008
   floor.receiveShadow = true
   room.add(floor)
+  // The top floor is one-sided. Four slab edges frame the opening from
+  // below so orbiting underneath keeps the same room in view.
+  const pit = new Kit()
+  for (let i = 0; i < 4; i++) {
+    pit.place(0, 0, (i * Math.PI) / 2)
+    const w = i % 2 ? width : depth
+    const r = i % 2 ? 1.36 : 1.56
+    const slab = w / 2 - r
+    pit.box(0x646e76, 0, -0.099, -r - slab / 2, w, 0.18, slab)
+    pit.box(0x33404c, 0, -1.83, -w / 2, w, 3.66, 0.13)
+    pit.box(0x354550, 0, -0.13, -r, w * 0.59, 0.18, 0.057)
+    pit.box(0xc68a2d, 0, -0.032, -r + 0.031, w * 0.49, 0.038, 0.029)
+    for (const x of [-0.76, 0.76]) pit.light(0xfff0ce, x, -0.152, -r + 0.032, 0.887, 0.042, 0.018)
+    for (const x of [-1.92, -0.64, 0.64, 1.92])
+      pit.box(0x212936, x, -1.79, -w / 2 + 0.085, 0.088, 3.24, 0.063)
+  }
+  const underside = pit.finish('Inspection opening')
+  underside.traverse((o) => {
+    o.castShadow = false
+    o.receiveShadow = false
+  })
+  room.add(underside)
   const k = new Kit()
   for (let i = 0; i < 4; i++) {
     k.place(0, 0, (i * Math.PI) / 2)
@@ -237,11 +259,20 @@ export function createWorkshop() {
     }
   })
   room.add(props)
-  // Keep the viewer inside the room even at portrait and exploded zoom.
+  // Walls and fittings stay in world space. Peel back foreground walls when
+  // the orbit camera dollies past them, keeping the full exploded truck in view.
   function update(camera: T.Camera, wire: boolean) {
     const p = camera.position
-    room.visible = !wire && p.y > 0
-    room.scale.setScalar(Math.max(1, Math.abs(p.x) / 1.8, Math.abs(p.z) / 1.6, p.y / 2.44))
+    room.visible = !wire
+    underside.visible = p.y <= 0
+    floor.visible = p.y > 0
+    if (camera instanceof T.PerspectiveCamera) {
+      const near = room.visible ? Math.max(0.055, p.length() - 1.53) : 0.055
+      if (Math.abs(camera.near - near) > 0.0001) {
+        camera.near = near
+        camera.updateProjectionMatrix()
+      }
+    }
   }
   return { room, update }
 }

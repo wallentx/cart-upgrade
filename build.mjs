@@ -13,6 +13,7 @@ const options = {
   entryPoints: ['src/main.ts'],
   outfile: out + '/viewer.js',
   bundle: true,
+  loader: { '.webp': 'dataurl' },
   minify: !serve,
   target: 'es2022',
   legalComments: 'eof',

@@ -6,7 +6,9 @@ What would it take to convert a Best Choice Products 12V ride-on truck to 24V?
 
 Start with the red SKY5510, rated at 2.8 mph. Rotate it, look through the body, or pull the assemblies apart to see how they fit together. Select a wire to follow it from one component to the next.
 
-Choose **[Drive](https://wallentx.github.io/cart-upgrade/?drive=1)** to roll out of the driveway. Explore the yard and street with the arrow keys, WASD, or the on-screen pedals and steering buttons. Get out of the neighbors’ yards and turn back at the street limits before the eight-second countdown sends you home.
+Choose **[Drive](https://wallentx.github.io/cart-upgrade/?drive=1)** to roll out of the driveway. Hold **W** or the on-screen pedal to drive. Release it to stop, then press **S** to switch between forward and reverse. Steer with **A/D**, change High/Low with **H**, and press **C** to see the driver.
+
+Press **U** to compare the stock truck with the estimated 24V build on the same route. Try the sloped driveway, grass, and curb cuts. Get out of the neighbors’ yards and turn back at the street limits before the eight-second countdown sends you home.
 
 In the **Upgrade Garage**, inspect the proposed motors and controller, compare two battery kits, and see how each choice changes the parts subtotal.
 

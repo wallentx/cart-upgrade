@@ -175,16 +175,12 @@ body.driving #stage {
   user-select: none;
   -webkit-touch-callout: none;
 }
-.drive-controls button.pressed {
+#drive-view .drive-controls button.pressed {
   background: #fff;
   color: #202531;
   transform: scale(0.96);
 }
-.drive-controls [data-command='brake'] {
-  font-size: 13px;
-  height: 52px;
-}
-.drive-controls [data-command='forward'] {
+.drive-controls [data-command='pedal'] {
   background: #d42139;
   height: 89px;
 }
@@ -284,10 +280,6 @@ body.driving #stage {
   .drive-controls button {
     width: clamp(45px, 14vw, 66px);
   }
-  .drive-controls [data-command='brake'] {
-    padding: 0 4px;
-    font-size: 12px;
-  }
   nav button {
     padding-inline: 6px;
   }
@@ -330,7 +322,7 @@ body.driving #stage {
   .drive-controls {
     bottom: 11px;
   }
-  .drive-controls [data-command='forward'] {
+  .drive-controls [data-command='pedal'] {
     height: 72px;
   }
 }
@@ -381,4 +373,127 @@ body.driving #stage {
   #actions #upgrade {
     padding-inline: 7px;
   }
+}
+
+.drive-options {
+  position: absolute;
+  left: var(--pad);
+  top: 79px;
+  display: grid;
+  gap: 7px;
+}
+.drive-options > div {
+  display: flex;
+  gap: 6px;
+}
+.drive-options button {
+  color: white;
+  background: #151b28e8;
+  border: 1px solid #ffffff32;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px #0001;
+  padding: 0 12px;
+  font-size: 13px;
+  gap: 4px;
+  height: 38px;
+}
+.drive-options button:hover {
+  background: #292f39;
+}
+#drive-camera[aria-pressed='true'],
+#drive-range[aria-pressed='true'] {
+  background: #b51830;
+}
+#drive-range {
+  flex: 1;
+}
+#drive-power,
+#drive-direction {
+  padding: 4px;
+  gap: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+#drive-power span,
+#drive-direction span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 3px;
+  border-radius: 25px;
+  color: #c2c6d4;
+}
+#drive-power[aria-pressed='false'] span:first-child,
+#drive-direction[aria-pressed='false'] span:first-child {
+  color: #182233;
+  background: white;
+}
+#drive-power[aria-pressed='true'] span:last-child,
+.upgraded #gear {
+  background: #f9c76b;
+  color: #241c0e;
+}
+#drive-direction {
+  flex-direction: column;
+  width: 54px;
+  height: 85px;
+}
+#drive-direction span {
+  width: 100%;
+  border-radius: 15px;
+}
+#drive-direction[aria-pressed='true'] span:last-child {
+  background: #e63646;
+  color: white;
+}
+#drive-direction[aria-disabled='true'] {
+  cursor: default;
+}
+#drive-direction[aria-disabled='true'] span {
+  opacity: 0.64;
+}
+.drive-controls [data-command='pedal'] {
+  width: 89px;
+  flex-direction: column;
+  font-size: 16px;
+  gap: 3px;
+}
+
+@media (max-width: 910px) {
+  .drive-options {
+    top: 66px;
+    gap: 5px;
+  }
+  .drive-options button {
+    height: 35px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .drive-options svg {
+    width: 18px;
+  }
+  #drive-direction {
+    width: 48px;
+    height: 78px;
+  }
+  .drive-controls [data-command='pedal'] {
+    width: 76px;
+  }
+}
+@media (max-height: 520px) {
+  .drive-options {
+    top: 52px;
+  }
+  #drive-direction {
+    height: 72px;
+  }
+}
+
+#drive-view small {
+  display: inline;
+  color: inherit;
+  letter-spacing: 0;
+  font-size: 10px;
 }

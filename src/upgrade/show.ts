@@ -1,9 +1,10 @@
 import * as T from 'three'
+import { createDriver, type Portrait } from '../driver/driver.ts'
 import { layout, type Overview } from './overview.ts'
 import { createRideOnModel } from '../model.ts'
 import { Part, at, finish, pi, sides, type V } from '../geometry.ts'
 import { createHardware } from './hardware.ts'
-import { drive, smooth, trayTop, type Pack, type scenario } from './scenario.ts'
+import { drive, smooth, seatLift, trayTop, type Pack, type scenario } from './scenario.ts'
 
 function testTrack() {
   const ground = new T.Group()
@@ -60,7 +61,7 @@ function testTrack() {
   return ground
 }
 
-export function createShow(environment: T.Texture | null, contact: T.CanvasTexture) {
+export function createShow(environment: T.Texture | null, contact: T.CanvasTexture, portrait?: Portrait) {
   const scene = new T.Scene()
   scene.environment = environment
   scene.environmentIntensity = 0.81
@@ -73,7 +74,8 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
   const truck = createRideOnModel(),
     hardware = createHardware(),
     track = testTrack()
-  scene.add(truck.root, track, ...hardware.items)
+  const driver = createDriver(truck, portrait)
+  scene.add(truck.root, driver.root, track, ...hardware.items)
   const { board, gears, packs, chargers, remote, fuse, regulator } = hardware
   const focus = new T.Vector3()
   const stock = new Map(truck.parts.map((p) => [p.name, p]))
@@ -234,11 +236,12 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     const showcase = (t >= 26 && t < 30.5) || (t >= 38 && t < 41.5) || (t >= 44 && t < 49)
     const packMesh = packs[pack],
       charger = chargers[pack]
-    const elevated = pack === '80042' ? 0.67 : 0.31
+    const elevated = seatLift(pack)
     const seatOut = a(6.8, 9.2) - a(62.6, 65)
     const remove = a(13.5, 16.8)
     const replace = a(49, 52.8)
-    track.visible = shadows.visible = driving
+    track.visible = shadows.visible = driver.root.visible = driving
+    if (driving) driver.pose(0, motion.metres, motion.speed, t >= 66 ? elevated * truck.root.scale.y : 0)
     key.intensity = driving ? 1.78 : 2.25
     scene.background = driving ? roadSky : studio
     track.position.z = -(motion.metres % 4)
@@ -422,10 +425,11 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
         tall = 0.982
       }
     } else if (driving) {
-      const yaw = t < 6 ? 0.74 + 0.64 * a(0, 6) : 1.41 - 0.69 * a(66, 78)
+      const yaw = t < 6 ? 0.21 + 1.06 * a(0, 6) : 1.31 - 1.02 * a(66, 78)
       direction = [Math.sin(yaw), 0.42 + 0.09 * Math.sin(yaw * 3), Math.cos(yaw)]
-      span = 1.56
-      tall = 1.14
+      target = [0, t < 6 ? 0.585 : 0.618, 0]
+      span = 1.61
+      tall = 1.62
     } else if (t < 18) {
       const zoom = a(7.65, 9.55) - a(11.3, 13.1)
       target = [0.061 * zoom, 0.294 + 0.041 * a(12, 16), -0.16 + 0.043 * zoom]
@@ -494,5 +498,5 @@ export function createShow(environment: T.Texture | null, contact: T.CanvasTextu
     camera.updateMatrixWorld()
     return motion
   }
-  return { scene, camera, renderAt, hardware, truck, target: focus }
+  return { scene, camera, renderAt, hardware, truck, driver, target: focus }
 }

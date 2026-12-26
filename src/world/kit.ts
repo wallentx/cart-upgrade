@@ -38,8 +38,8 @@ const up = new T.Vector3(0, 1, 0)
 export class Kit {
   private batches = new Map<string, { shape: Shape; mat: T.Material; items: Item[] }>()
   private basis = new T.Matrix4()
-  place(x = 0, z = 0, angle = 0) {
-    this.basis.makeRotationY(angle).setPosition(x, 0, z)
+  place(x = 0, z = 0, angle = 0, y = 0) {
+    this.basis.makeRotationY(angle).setPosition(x, y, z)
     return this
   }
   add(
@@ -54,14 +54,12 @@ export class Kit {
     if (!this.batches.has(key)) this.batches.set(key, { shape, mat, items: [] })
     const q =
       rotation instanceof T.Quaternion ? rotation : new T.Quaternion().setFromEuler(new T.Euler(...rotation))
-    this.batches
-      .get(key)!
-      .items.push({
-        matrix: new T.Matrix4()
-          .compose(new T.Vector3(...pos), q, new T.Vector3(...size))
-          .premultiply(this.basis),
-        color,
-      })
+    this.batches.get(key)!.items.push({
+      matrix: new T.Matrix4()
+        .compose(new T.Vector3(...pos), q, new T.Vector3(...size))
+        .premultiply(this.basis),
+      color,
+    })
   }
   box(c: number, x: number, y: number, z: number, w: number, h: number, d: number, rot: V = [0, 0, 0]) {
     this.add('box', c, [x, y, z], [w, h, d], rot)

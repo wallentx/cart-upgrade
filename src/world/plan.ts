@@ -1,7 +1,7 @@
 // Local game metres. The garage threshold is the origin, with +Z toward the street.
-export const street = { near: 10.6, far: 18.8, walk: 1.9, limit: 22, end: 36 }
+export const street = { near: 10.6, far: 18.8, walk: 2.65, limit: 22, end: 36 }
 export const spawn = { x: 0, z: 4.86, yaw: 0 }
-export const home = { left: -5.1, right: 13.14, back: -27.8, driveWidth: 5.32 }
+export const home = { left: -5.1, right: 13.14, back: -27.8, driveWidth: 5.32, flare: 0.52 }
 export const doors = { width: 5.97, height: 2.58, depth: 6.1 }
 export type House = {
   x: number
@@ -31,15 +31,14 @@ export const houses = [
   lot(18.72, -1, 1, 1, 2),
   lot(-32, -0.48, 1, -1, 4),
   lot(36.8, 0.63, 1, 1, 3),
-  lot(8.65, 28.45, -1, -1, 3),
-  lot(-2.1, 29.2, -1, 1, 2),
+  lot(13.45, 28.45, -1, -1, 3),
+  lot(-2.65, 29.2, -1, 1, 2),
   lot(-28, 28.5, -1, -1, 1),
   lot(29, 28.4, -1, -1, 4),
   lot(46, 29, -1, -1, 1),
 ]
 export const trees = [
-  [10.36, 5.85, 1.15],
-  [3.85, 9.71, 0.79],
+  [4.77, 5.42, 1.15],
   [0.61, -21.4, 1.04],
   [9.4, -24.5, 0.84],
   [-15.6, 6.7, 0.99],
@@ -61,7 +60,7 @@ export interface Block {
   z: number
   w: number
   d: number
-  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed'
+  kind: 'house' | 'fence' | 'tree' | 'post' | 'bed' | 'rock' | 'curb'
 }
 export const obstacles: Block[] = []
 function block(kind: Block['kind'], x: number, z: number, w: number, d: number) {
@@ -70,11 +69,31 @@ function block(kind: Block['kind'], x: number, z: number, w: number, d: number) 
 for (const h of houses) {
   block('house', h.x, h.z - h.face * 5.94, doors.width, 11.88)
   block('house', h.x + h.side * 6.87, h.z - h.face * 7.09, 7.8, 9.58)
+  block('bed', h.x + h.side * 4.47, h.z - h.face * 1.62, 3.12, 1.475)
   block('bed', h.x + h.side * 8.4, h.z - h.face * 1.57, 4.83, 1.39)
+}
+// Both rendering and contact use these footprints, including the openings
+// at each driveway and the stones around the front garden.
+for (const face of [-1, 1]) {
+  const edge = face === 1 ? street.near : street.far
+  const width = home.driveWidth + 2 * home.flare
+  const drives = houses
+    .filter((h) => h.face === face)
+    .map((h) => h.x)
+    .sort((a, b) => a - b)
+  let start = -56
+  for (const end of [...drives.map((x) => x - width / 2), 56]) {
+    if (end > start) block('curb', (start + end) / 2, edge - face * 0.09, end - start, 0.18)
+    start = Math.max(start, end + width)
+  }
+}
+for (let j = 0; j < 10; j++) {
+  const a = j * 0.64
+  block('rock', 4.983 + Math.cos(a) * 0.91, -0.433 + Math.sin(a) * 0.663, 0.273, 0.192)
 }
 for (const [x, z, size] of trees) block('tree', x, z, 0.54 * size, 0.54 * size)
 export const posts = [
-  [-3.5, 10],
+  [3.72, 9.89],
   [14.2, 10],
   [-13.55, 10],
   [5.31, 19.4],
@@ -96,15 +115,18 @@ export function boundary(x: number, z: number): Boundary {
   if (z >= street.near - street.walk && z <= street.far + street.walk) return null
   return x < home.left || x > home.right || z > street.far || z < home.back ? 'yard' : null
 }
+export function driveClearance(x: number, z: number) {
+  const face = z < (street.near + street.far) / 2 ? 1 : -1
+  const fromEdge = face === 1 ? street.near - z : z - street.far
+  let dx = Infinity
+  for (const h of houses) if (h.face === face && (z - h.z) * face >= 0) dx = Math.min(dx, Math.abs(x - h.x))
+  return dx - home.driveWidth / 2 - home.flare * Math.max(0, 1 - fromEdge / 2)
+}
 export function surface(x: number, z: number) {
   if (z >= street.near && z <= street.far) return 'Street'
-  if (z >= street.near - street.walk && z <= street.far + street.walk) return 'Sidewalk'
-  if (
-    houses.some(
-      (h) => Math.abs(x - h.x) < home.driveWidth / 2 && (z - h.z) * h.face >= 0 && (14 - z) * h.face > 0,
-    )
-  )
-    return 'Driveway'
+  if (driveClearance(x, z) <= 0) return 'Driveway'
+  const edge = Math.max(street.near - z, z - street.far)
+  if (edge >= street.walk - 1.23 && edge <= street.walk) return 'Sidewalk'
   if (boundary(x, z) === 'yard') return 'Neighbor’s yard'
   return z < -11.88 ? 'Backyard' : 'Front yard'
 }

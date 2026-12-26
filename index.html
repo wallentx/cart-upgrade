@@ -119,9 +119,31 @@
     <section id="drive-view" hidden aria-label="Drive">
       <div class="drive-top">
         <button id="drive-exit" title="Return to the viewer (Esc)">← Back</button>
-        <div id="speedometer"><b id="gear">N</b><strong id="mph">0.0</strong> MPH</div>
+        <div id="speedometer"><b id="gear">F</b><strong id="mph">0.0</strong> MPH</div>
         <button id="drive-reset" title="Return to driveway (R)">Respawn</button>
         <button id="drive-pause" title="Pause or resume (P)">Pause</button>
+      </div>
+      <div class="drive-options">
+        <button id="drive-power" aria-pressed="false" aria-label="Toggle 24V upgrade">
+          <span>Stock</span><span>24V <small>est.</small></span>
+        </button>
+        <div>
+          <button id="drive-camera" aria-pressed="false" aria-label="Switch driving camera">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span id="camera-label">Driver</span>
+          </button>
+          <button
+            id="drive-range"
+            title="Switch high or low speed (H)"
+            aria-label="Low speed"
+            aria-pressed="false"
+          >
+            High
+          </button>
+        </div>
       </div>
       <div class="mini">
         <canvas
@@ -136,16 +158,24 @@
         <b id="remaining"></b>
         <div><strong id="alert-title"></strong><span id="advice"></span></div>
       </div>
-      <div id="keys">WASD or arrows · Space to brake · Drag to look</div>
+      <div id="keys">A/D steer · W pedal · S shift · H speed · U upgrade</div>
       <div class="drive-controls">
         <div>
           <button data-command="left" aria-label="Steer left">←</button
           ><button data-command="right" aria-label="Steer right">→</button>
         </div>
         <div>
-          <button data-command="brake" aria-label="Brake">Brake</button
-          ><button data-command="reverse" aria-label="Reverse">↓</button
-          ><button data-command="forward" aria-label="Forward">↑</button>
+          <button
+            id="drive-direction"
+            aria-pressed="false"
+            title="Switch direction at a stop (S or ↓)"
+            aria-label="Reverse"
+          >
+            <span>F</span><span>R</span>
+          </button>
+          <button data-command="pedal" aria-label="Hold pedal to drive, release to stop">
+            <b>Pedal</b><small id="pedal-hint">Hold to go</small>
+          </button>
         </div>
       </div>
     </section>

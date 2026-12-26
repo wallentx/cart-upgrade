@@ -7,6 +7,8 @@ export const baseline = { mph: 2.8, voltage: 12, ah: 4.5, charge: '8–12 h', ru
 export const trayTop = (1.562 + 0.151 / 2) * 0.103
 export const seatGap = (2.52 * 0.103 - trayTop) * 1000
 export const caseHeight: Record<Pack, number> = { '80042': 4.5 * 25.4, '13882': 3.75 * 25.4 }
+// Proposed seat spacer in the truck model's decimetres.
+export const seatLift = (p: Pack) => (p === '80042' ? 0.67 : 0.31)
 export const shortage = (p: Pack) => Math.round(caseHeight[p] - seatGap)
 export const defaults = {
   rpm: 14000,

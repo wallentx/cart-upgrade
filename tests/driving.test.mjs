@@ -1,13 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3, Box3 } from 'three'
-import { advance, freshRide, grace, topSpeed, resetRide } from '../src/world/driving.ts'
+import { PerspectiveCamera, Box3 } from 'three'
+import { advance, freshRide, grace, topSpeed, resetRide, shift, upgrade } from '../src/world/driving.ts'
 import { boundary, home, street, spawn, surface, obstacles, hits } from '../src/world/plan.ts'
 import { neighborhood } from '../src/world/neighborhood.ts'
 import { createWorkshop } from '../src/world/workshop.ts'
 
-function move(car, seconds, throttle = 0, steer = 0, brake = false) {
-  advance(car, { throttle, steer, brake }, seconds)
+import { elevation, wheelPlane } from '../src/world/terrain.ts'
+function move(car, seconds, throttle = 0, steer = 0) {
+  if (throttle && car.reverse !== throttle < 0) assert.equal(shift(car, false), true)
+  advance(car, { pedal: !!throttle, steer }, seconds)
 }
 test('driveway starts clear and the sidewalk, street and home yard allow recovery', () => {
   assert.equal(surface(spawn.x, spawn.z), 'Driveway')
@@ -31,6 +33,7 @@ test('an eight-second neighbor warning cancels on return and resets at zero', ()
   move(c, 3, -1)
   assert.equal(c.warning, null)
   assert.equal(c.remaining, grace)
+  move(c, 0.7)
   move(c, 4, 1)
   assert.equal(c.warning, 'yard')
   move(c, c.remaining - 0.01)
@@ -52,6 +55,7 @@ test('a turn onto either end of the road allows a retreat or a full patrol count
     assert.equal(c.warning, 'street')
     assert.equal(surface(c.x, c.z), 'Street')
     const retreat = { ...c }
+    move(retreat, 0.7)
     move(retreat, 4, -1)
     assert.equal(retreat.warning, null)
     assert.equal(retreat.remaining, grace)
@@ -66,14 +70,17 @@ test('a turn onto either end of the road allows a retreat or a full patrol count
     assert.ok(c.z > spawn.z)
   }
 })
-test('reverse cannot tunnel through the garage, and braking stops both directions', () => {
+test('reverse cannot tunnel through the garage, and the pedal must be released to stop', () => {
   const c = freshRide()
   move(c, 10, -1)
   assert.ok(c.z > 0.55 && c.z < 0.65)
   assert.equal(c.speed, 0)
   move(c, 2, 1)
   assert.equal(c.speed, topSpeed)
-  move(c, 0.5, 1, 0, true)
+  assert.equal(shift(c, false), false)
+  move(c, 0.1)
+  assert.ok(c.speed > 0 && c.speed < topSpeed)
+  move(c, 0.5)
   assert.equal(c.speed, 0)
   resetRide(c)
   assert.equal(c.travel, 0)
@@ -82,21 +89,29 @@ test('reverse cannot tunnel through the garage, and braking stops both direction
 test('side passage provides a clear route to the fenced rear lawn and back', () => {
   const c = freshRide()
   c.x = -4.08
-  move(c, 24, -1)
+  move(c, 22, -1)
   assert.equal(surface(c.x, c.z), 'Backyard')
   assert.equal(c.warning, null)
-  move(c, 17, 1)
+  move(c, 0.7)
+  move(c, 19, 1)
   assert.ok(c.z > 0)
   assert.equal(c.resetCount, 0)
 })
 test('workshop keeps the inspection camera clear and both worlds have finite geometry', () => {
   const bay = createWorkshop()
-  bay.update({ position: new Vector3(2, 1, 2) }, false)
-  assert.equal(bay.room.visible, true)
-  bay.update({ position: new Vector3(0, -1, -2) }, false)
+  const camera = new PerspectiveCamera()
+  const opening = bay.room.getObjectByName('Inspection opening')
+  for (const y of [1, 0, -0.2, -2, -5, 4]) {
+    camera.position.set(2, y, 2)
+    bay.update(camera, false)
+    assert.equal(bay.room.visible, true)
+    assert.equal(opening.visible, y <= 0)
+    assert.deepEqual(bay.room.scale.toArray(), [1, 1, 1])
+    assert.ok(camera.near < camera.position.length() - 1)
+  }
+  bay.update(camera, true)
   assert.equal(bay.room.visible, false)
-  bay.update({ position: new Vector3(0, 2, 3) }, true)
-  assert.equal(bay.room.visible, false)
+  assert.equal(camera.near, 0.055)
   for (const group of [bay.room, neighborhood().world]) {
     const box = new Box3().setFromObject(group)
     assert.ok([...box.min, ...box.max].every(Number.isFinite))
@@ -108,4 +123,80 @@ test('workshop keeps the inspection camera clear and both worlds have finite geo
     })
     assert.ok(count > 3 && count <= 30)
   }
+})
+
+test('one pedal drives the selected direction and low range limits both directions', () => {
+  const c = freshRide()
+  c.low = true
+  assert.equal(shift(c, true), false)
+  move(c, 2, 1)
+  const forward = c.speed
+  assert.ok(forward > 0 && forward < topSpeed)
+  move(c, 1)
+  assert.equal(c.speed, 0)
+  move(c, 2, -1)
+  assert.ok(Math.abs(c.speed + forward) < 1e-6)
+  assert.equal(shift(c, false), false)
+  move(c, 1)
+  assert.equal(c.speed, 0)
+  assert.equal(shift(c, false), true)
+})
+test('24V uses the upgrade scenario, retains momentum on switching and survives respawn', () => {
+  const c = freshRide()
+  move(c, 1.2, 1)
+  c.upgraded = true
+  move(c, 0.1, 1)
+  assert.ok(c.speed > topSpeed && c.speed < upgrade.speed)
+  move(c, 0.8, 1)
+  assert.equal(c.speed, upgrade.speed)
+  resetRide(c)
+  assert.equal(c.upgraded, true)
+  assert.equal(c.speed, 0)
+})
+test('curbs stop the truck, the driveway cut is clear, and a rock impact allows reversing out', () => {
+  for (const upgraded of [false, true]) {
+    const c = { ...freshRide(), x: 7, z: 14, yaw: Math.PI, upgraded }
+    move(c, 4, 1)
+    assert.ok(c.z > street.near + 0.55 && c.z < street.near + 0.6)
+    assert.equal(c.speed, 0)
+    move(c, 1, -1)
+    assert.ok(c.z > street.near + 1)
+    const rock = { ...freshRide(), x: 4.98, z: 2.5, yaw: Math.PI, upgraded }
+    move(rock, 4, 1)
+    assert.ok(rock.z > 0.79 && rock.z < 1)
+    assert.equal(rock.speed, 0)
+    move(rock, 1, -1)
+    assert.ok(rock.z > 1.1)
+    const cut = { ...freshRide(), z: 8, upgraded }
+    move(cut, 3, 1)
+    assert.ok(cut.z > street.near)
+  }
+})
+test('a glancing curb collision retains tangential movement and deflects the body', () => {
+  const c = { ...freshRide(), x: 7, z: street.near + 0.48, yaw: 2.1, speed: topSpeed }
+  move(c, 0.04, 1)
+  assert.ok(c.x > 7.02 && c.z >= street.near + 0.468 && c.z < street.near + 0.48)
+  assert.ok(c.pitch > 0 && Math.abs(c.slip) > 0.01)
+})
+test('tire contacts follow the street grade, crown, grass and dropped driveway apron', () => {
+  assert.ok(elevation(10, 14) - elevation(-10, 14) > 0.8)
+  assert.ok(elevation(0, 14) > elevation(0, street.near))
+  assert.ok(elevation(0, 0) > elevation(0, street.near))
+  for (const [x, raised] of [
+    [0, false],
+    [6, true],
+  ]) {
+    const lip = elevation(x, street.near - 0.1) - elevation(x, street.near)
+    assert.equal(lip > 0.09, raised)
+  }
+  assert.ok(wheelPlane(0, 14, 0).roll > 0.035)
+  assert.ok(Math.abs(wheelPlane(7, 5, 1).twist) > 0.0001)
+  const up = { ...freshRide(), z: 14, yaw: Math.PI / 2 },
+    down = { ...up, yaw: -Math.PI / 2 }
+  move(up, 0.35, 1)
+  move(down, 0.35, 1)
+  assert.ok(down.speed > up.speed)
+  const turf = { ...freshRide(), x: 8, z: 2.5 }
+  move(turf, 2, 1)
+  assert.ok(turf.speed > 0 && turf.speed < topSpeed)
 })

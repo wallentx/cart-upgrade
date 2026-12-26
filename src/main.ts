@@ -1,3 +1,4 @@
+import { loadDriverTextures } from './driver/textures.ts'
 import { createDrive } from './world/drive.ts'
 import { createWorkshop } from './world/workshop.ts'
 import { createGarage } from './upgrade/garage.ts'
@@ -25,7 +26,7 @@ async function init() {
     alpha: true,
     forceWebGL: new URLSearchParams(location.search).get('renderer') === 'webgl',
   })
-  await renderer.init()
+  const [portrait] = await Promise.all([loadDriverTextures(), renderer.init()])
   const backend = 'isWebGPUBackend' in renderer.backend ? 'WebGPU' : 'WebGL 2'
   document.documentElement.dataset.renderer = backend
   el('backend').textContent = backend
@@ -47,7 +48,6 @@ async function init() {
   controls.autoRotateSpeed = 1.36
   const model = createRideOnModel()
   const workshop = createWorkshop()
-  const underside = new T.Color(0xced5dc)
   scene.add(model.root, workshop.room)
   const environment = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer)
@@ -507,7 +507,7 @@ async function init() {
     } else {
       for (const key of ['pack', 'upgrade', 'garage', 'drive']) url.searchParams.delete(key)
       if (view !== 'model') url.searchParams.set(view === 'film' ? 'upgrade' : view, '1')
-      if ((view === 'film' || view === 'garage') && chosen === '13882') url.searchParams.set('pack', chosen)
+      if (view !== 'model' && chosen === '13882') url.searchParams.set('pack', chosen)
     }
     return url
   }
@@ -523,8 +523,8 @@ async function init() {
     history.replaceState(history.state, '', address(current))
   }
   const garage = createGarage(renderer, scene.environment, shadowMap, choosePack)
-  const player = createPlayer(renderer, scene.environment, shadowMap, back, choosePack)
-  const drive = createDrive(renderer, scene.environment, shadowMap, back)
+  const player = createPlayer(renderer, scene.environment, shadowMap, back, choosePack, portrait)
+  const drive = createDrive(renderer, scene.environment, shadowMap, back, portrait)
   function show(view: View) {
     const prior = current
     if (current === view) return
@@ -544,7 +544,7 @@ async function init() {
             ? '24V conversion · Cart Upgrade'
             : initialTitle
     resize(false)
-    if (view === 'drive') drive.open()
+    if (view === 'drive') drive.open(chosen)
     else if (view === 'film') player.start(chosen, garage.order)
     else if (view === 'garage') {
       garage.open(chosen)
@@ -634,7 +634,6 @@ async function init() {
     dirty = false
     const floorVisible = mode === 'model' && camera.position.y > 0
     workshop.update(camera, mode === 'wire')
-    scene.background = mode === 'wire' || workshop.room.visible ? null : underside
     for (const { shadow, wheel } of contacts) {
       shadow.visible = floorVisible
       if (wheel) {
