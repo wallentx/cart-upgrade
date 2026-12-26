@@ -3,7 +3,14 @@ import { chromium } from 'playwright-core'
 const url = 'http://127.0.0.1:4173/cart-upgrade/'
 const browser = await chromium.launch({
   channel: 'chrome',
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-unsafe-webgpu'],
+  args: [
+    '--enable-unsafe-swiftshader',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-webgpu',
+    '--use-vulkan=swiftshader',
+    '--enable-features=Vulkan',
+    '--disable-vulkan-surface',
+  ],
 })
 try {
   for (const viewport of [
@@ -20,6 +27,7 @@ try {
     })
     const fallback = viewport.width === 390
     page.on('console', (msg) => {
+      if (msg.type() === 'warning') console.log('Browser warning:', msg.text().slice(0, 200))
       if (msg.type() === 'error') problems.push(msg.text().slice(0, 500))
     })
     await page.goto(url + (fallback ? '?renderer=webgl' : ''))
@@ -28,9 +36,10 @@ try {
     const backend = await page.getAttribute('html', 'data-renderer')
     console.log('Renderer:', backend)
     if (fallback) assert.equal(backend, 'WebGL 2')
-    else assert.ok(['WebGPU', 'WebGL 2'].includes(backend))
+    else assert.equal(backend, 'WebGPU')
     await page.click('button[data-mode="wire"]')
     await page.waitForSelector('#cover')
+    await page.screenshot({ path: 'test-wireframe-' + viewport.width + '.png' })
     await page.click('button[data-mode="model"]')
     await page.click('#upgrade')
     await page.waitForSelector('#garage')
